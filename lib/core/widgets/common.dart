@@ -154,13 +154,13 @@ class NetImage extends ConsumerWidget {
   }
 
   /// R2 referansıysa imzalı URL'ye çöz, değilse doğrudan kullan.
-  Widget _agGorseli(BuildContext context, WidgetRef ref, Widget placeholder) {
+  Widget _agGorseli(BuildContext context, WidgetRef ref, Container placeholder) {
     final hedef = url!;
     final cozulmus = isR2Ref(hedef) ? ref.watch(mediaUrlProvider(hedef)) : AsyncValue<String>.data(hedef);
     return cozulmus.when(
       data: (adres) {
         final minik = thumbUrl;
-        final minikCozulmus = (minik != null && isR2Ref(minik)) ? ref.watch(mediaUrlProvider(minik)).valueOrNull : minik;
+        final minikCozulmus = (minik != null && isR2Ref(minik)) ? ref.watch(mediaUrlProvider(minik)).value : minik;
         return CachedNetworkImage(
           imageUrl: adres,
           fit: fit,
@@ -174,7 +174,7 @@ class NetImage extends ConsumerWidget {
           errorWidget: (_, _, _) => Container(
             width: width,
             height: height,
-            color: placeholder is Container ? placeholder.color : null,
+            color: placeholder.color,
             alignment: Alignment.center,
             child: Icon(Icons.image_not_supported_outlined, color: context.palette.muted),
           ),
@@ -184,7 +184,7 @@ class NetImage extends ConsumerWidget {
       error: (_, _) => Container(
         width: width,
         height: height,
-        color: placeholder is Container ? placeholder.color : null,
+        color: placeholder.color,
         alignment: Alignment.center,
         child: Icon(Icons.image_not_supported_outlined, color: context.palette.muted),
       ),

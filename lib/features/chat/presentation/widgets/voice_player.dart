@@ -24,7 +24,7 @@ class VoicePlayer extends ConsumerStatefulWidget {
   final int? durationMs;
 
   @override
-  State<VoicePlayer> createState() => _VoicePlayerState();
+  ConsumerState<VoicePlayer> createState() => _VoicePlayerState();
 }
 
 class _VoicePlayerState extends ConsumerState<VoicePlayer> {

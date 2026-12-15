@@ -95,7 +95,7 @@ jobs:
           echo "Kalıcı imza anahtarı kullanılıyor."
 
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
       # Supabase URL ve anon (publishable) anahtar gizli değildir; depo

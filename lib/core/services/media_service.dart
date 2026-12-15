@@ -108,7 +108,7 @@ final mediaUrlProvider = FutureProvider.autoDispose.family<String, String>((ref,
 
 // ---------- R2 yardımcıları ----------
 
-/// R2 anahtarını saklayan referans biçimi: visal-r2://r2/<anahtar>
+/// R2 anahtarını saklayan referans biçimi: `visal-r2://r2/<anahtar>`
 const r2Sema = 'visal-r2';
 
 bool isR2Ref(String? deger) => deger != null && deger.startsWith('$r2Sema://');
