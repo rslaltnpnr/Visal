@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../services/media_service.dart';
 import '../utils/failure.dart';
 
 /// Hafif gölgeli premium kart.
@@ -116,7 +117,8 @@ class SectionHeader extends StatelessWidget {
 }
 
 /// Önbellekli ağ görseli; küçük resim (thumb) varsa önce onu gösterir.
-class NetImage extends StatelessWidget {
+/// R2 referansları (visal-r2://...) otomatik çözülür.
+class NetImage extends ConsumerWidget {
   const NetImage(
     this.url, {
     super.key,
@@ -137,7 +139,7 @@ class NetImage extends StatelessWidget {
   final int? memCacheWidth;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final placeholder = Container(
       width: width,
       height: height,
@@ -148,25 +150,45 @@ class NetImage extends StatelessWidget {
       // Yerel dosya (demo modu / gönderim önizlemesi).
       return _clip(Image.file(File(url!), fit: fit, width: width, height: height, cacheWidth: memCacheWidth));
     }
-    final image = CachedNetworkImage(
-      imageUrl: url!,
-      fit: fit,
-      width: width,
-      height: height,
-      memCacheWidth: memCacheWidth,
-      fadeInDuration: const Duration(milliseconds: 220),
-      placeholder: (_, _) => thumbUrl != null
-          ? CachedNetworkImage(imageUrl: thumbUrl!, fit: fit, width: width, height: height)
-          : placeholder,
-      errorWidget: (_, _, _) => Container(
+    return _clip(_agGorseli(context, ref, placeholder));
+  }
+
+  /// R2 referansıysa imzalı URL'ye çöz, değilse doğrudan kullan.
+  Widget _agGorseli(BuildContext context, WidgetRef ref, Widget placeholder) {
+    final hedef = url!;
+    final cozulmus = isR2Ref(hedef) ? ref.watch(mediaUrlProvider(hedef)) : AsyncValue<String>.data(hedef);
+    return cozulmus.when(
+      data: (adres) {
+        final minik = thumbUrl;
+        final minikCozulmus = (minik != null && isR2Ref(minik)) ? ref.watch(mediaUrlProvider(minik)).valueOrNull : minik;
+        return CachedNetworkImage(
+          imageUrl: adres,
+          fit: fit,
+          width: width,
+          height: height,
+          memCacheWidth: memCacheWidth,
+          fadeInDuration: const Duration(milliseconds: 220),
+          placeholder: (_, _) => minikCozulmus != null
+              ? CachedNetworkImage(imageUrl: minikCozulmus, fit: fit, width: width, height: height)
+              : placeholder,
+          errorWidget: (_, _, _) => Container(
+            width: width,
+            height: height,
+            color: placeholder is Container ? placeholder.color : null,
+            alignment: Alignment.center,
+            child: Icon(Icons.image_not_supported_outlined, color: context.palette.muted),
+          ),
+        );
+      },
+      loading: () => placeholder,
+      error: (_, _) => Container(
         width: width,
         height: height,
-        color: placeholder.color,
+        color: placeholder is Container ? placeholder.color : null,
         alignment: Alignment.center,
         child: Icon(Icons.image_not_supported_outlined, color: context.palette.muted),
       ),
     );
-    return _clip(image);
   }
 
   Widget _clip(Widget child) => radius > 0

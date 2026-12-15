@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
+import '../services/media_service.dart';
 import 'common.dart';
 
 class MediaViewerItem {
@@ -83,16 +85,32 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
   }
 }
 
-class _VideoView extends StatefulWidget {
+class _VideoView extends ConsumerWidget {
   const _VideoView({required this.url});
 
   final String url;
 
   @override
-  State<_VideoView> createState() => _VideoViewState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!isR2Ref(url)) return _Oynatici(url: url);
+    return ref.watch(mediaUrlProvider(url)).when(
+      data: (adres) => _Oynatici(url: adres),
+      loading: () => const LoadingView(),
+      error: (_, _) => const Center(child: Icon(Icons.videocam_off_outlined, color: Colors.white54, size: 48)),
+    );
+  }
 }
 
-class _VideoViewState extends State<_VideoView> {
+class _Oynatici extends StatefulWidget {
+  const _Oynatici({required this.url});
+
+  final String url;
+
+  @override
+  State<_Oynatici> createState() => _OynaticiState();
+}
+
+class _OynaticiState extends State<_Oynatici> {
   late final VideoPlayerController _c = (widget.url.startsWith('/')
       ? VideoPlayerController.file(File(widget.url))
       : VideoPlayerController.networkUrl(Uri.parse(widget.url)))

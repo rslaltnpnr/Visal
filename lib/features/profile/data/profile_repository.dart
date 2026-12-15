@@ -55,9 +55,11 @@ class ProfileRepository {
     final old = await _db.from('profiles').select('photo_url').eq('id', uid!).maybeSingle();
     final up = await _media.upload(media, folder: '$uid/${const Uuid().v4()}', bucket: MediaService.avatarBucket);
     await updateProfile(photoUrl: up.url);
+    final folder = up.path.substring(0, up.path.lastIndexOf('/'));
+    // R2 tarafında yeni avatar klasörü hariç eskileri temizle.
+    await _media.r2EskiTemizle(uid!, koru: folder, bucket: MediaService.avatarBucket);
     // Eski avatar dosyaları temizlenir (yeni klasör hariç).
     if (old?['photo_url'] != null) {
-      final folder = up.path.substring(0, up.path.lastIndexOf('/'));
       final items = await _db.storage.from(MediaService.avatarBucket).list(path: uid!).catchError((_) => <FileObject>[]);
       for (final item in items) {
         final path = '$uid/${item.name}';

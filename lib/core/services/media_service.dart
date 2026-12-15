@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -94,18 +95,93 @@ class UploadedMedia {
       );
 }
 
-final mediaServiceProvider = Provider<MediaService>(
-  (ref) => MediaService(ref.watch(supabaseProvider).storage),
-);
+final mediaServiceProvider = Provider<MediaService>((ref) {
+  final supabase = ref.watch(supabaseProvider);
+  return MediaService(supabase.storage, R2Signer(supabase));
+});
+
+/// R2 referansını (visal-r2://...) oynatılabilir imzalı URL'ye çevirir.
+/// Normal URL'ler olduğu gibi döner.
+final mediaUrlProvider = FutureProvider.autoDispose.family<String, String>((ref, raw) async {
+  return ref.watch(mediaServiceProvider).resolveUrl(raw);
+});
+
+// ---------- R2 yardımcıları ----------
+
+/// R2 anahtarını saklayan referans biçimi: visal-r2://r2/<anahtar>
+const r2Sema = 'visal-r2';
+
+bool isR2Ref(String? deger) => deger != null && deger.startsWith('$r2Sema://');
+
+String r2Key(String ref) => Uri.parse(ref).path.substring(1);
+
+/// Supabase Edge Function 'r2-sign' üzerinden R2 işlemleri.
+/// Anahtarlar uygulamada tutulmaz; imzalama sunucuda yapılır.
+class R2Signer {
+  R2Signer(this._client);
+
+  final SupabaseClient _client;
+
+  Future<Uri> presign({required String action, required String key, int ttl = 900}) async {
+    final yanit = await _client.functions.invoke(
+      'r2-sign',
+      body: {'action': action, 'key': key, 'ttl': ttl},
+    );
+    final veri = yanit.data;
+    if (yanit.status >= 400 || veri is! Map || veri['url'] == null) {
+      throw const AppFailure('Medya izni alınamadı.');
+    }
+    return Uri.parse(veri['url'] as String);
+  }
+
+  Future<void> yukle({
+    required String key,
+    required List<int> bytes,
+    required String contentType,
+    void Function(double)? onProgress,
+  }) async {
+    final url = await presign(action: 'put', key: key);
+    final istek = http.StreamedRequest('PUT', url)
+      ..headers['Content-Type'] = contentType
+      ..contentLength = bytes.length;
+    final istemci = http.Client();
+    final yanitGelecek = istemci.send(istek);
+    const parca = 64 * 1024;
+    for (var i = 0; i < bytes.length; i += parca) {
+      final son = (i + parca < bytes.length) ? i + parca : bytes.length;
+      istek.sink.add(bytes.sublist(i, son));
+      onProgress?.call(son / bytes.length);
+    }
+    await istek.sink.close();
+    final yanit = await yanitGelecek;
+    istemci.close();
+    if (yanit.statusCode >= 300) {
+      throw AppFailure('Yükleme başarısız (${yanit.statusCode}).');
+    }
+  }
+
+  Future<List<String>> listele(String prefix) async {
+    final yanit = await _client.functions.invoke('r2-sign', body: {'action': 'list', 'key': prefix});
+    final veri = yanit.data;
+    if (yanit.status >= 400 || veri is! Map) return const [];
+    return ((veri['keys'] as List?) ?? const []).cast<String>();
+  }
+
+  Future<void> sil(String key) async {
+    final url = await presign(action: 'delete', key: key);
+    await http.delete(url);
+  }
+}
 
 /// Dosyalar Supabase Storage'da özel (private) kovalarda tutulur. Görüntüleme
 /// için Storage erişim kurallarından geçen uzun ömürlü imzalı bağlantı üretilir
 /// ve kayda yazılır; kapsül dosyaları ise yalnızca yol olarak saklanır ve
 /// açılma zamanında imzalanır.
 class MediaService {
-  MediaService(this._storage);
+  MediaService(this._storage, this._r2);
 
   final SupabaseStorageClient _storage;
+  final R2Signer _r2;
 
   static const mediaBucket = 'media';
   static const avatarBucket = 'avatars';
@@ -117,6 +193,17 @@ class MediaService {
   static const thumbSide = 480;
   static const maxVideoBytes = 100 * 1024 * 1024;
   static const maxFileBytes = 50 * 1024 * 1024;
+
+  /// Mantıksal yol -> R2 anahtarı (Supabase bucket yapısını taklit eder).
+  static String _r2Key(String bucket, String path) =>
+      bucket == avatarBucket ? 'avatars/$path' : 'media/$path';
+
+  /// visal-r2:// referansını imzalı URL'ye çevirir; diğer değerleri aynen döndürür.
+  Future<String> resolveUrl(String raw) async {
+    if (!isR2Ref(raw)) return raw;
+    final url = await _r2.presign(action: 'get', key: r2Key(raw), ttl: 3600);
+    return url.toString();
+  }
 
   // ---------- Seçim ----------
 
@@ -319,9 +406,17 @@ class MediaService {
     void Function(double)? onProgress,
   ) async {
     onProgress?.call(0.05);
-    await _storage.from(bucket).uploadBinary(path, data, fileOptions: _options(contentType));
-    onProgress?.call(1);
-    return _storage.from(bucket).createSignedUrl(path, _longLived);
+    final key = _r2Key(bucket, path);
+    try {
+      await _r2.yukle(key: key, bytes: data, contentType: contentType, onProgress: onProgress);
+      onProgress?.call(1);
+      return '$r2Sema://r2/$key';
+    } catch (_) {
+      // R2'ye ulaşılamazsa Supabase Storage'a düş - uygulama çalışmaya devam etsin.
+      await _storage.from(bucket).uploadBinary(path, data, fileOptions: _options(contentType));
+      onProgress?.call(1);
+      return _storage.from(bucket).createSignedUrl(path, _longLived);
+    }
   }
 
   Future<String> _putFile(
@@ -332,9 +427,17 @@ class MediaService {
     void Function(double)? onProgress,
   ) async {
     onProgress?.call(0.05);
-    await _storage.from(bucket).upload(path, file, fileOptions: _options(contentType));
-    onProgress?.call(1);
-    return _storage.from(bucket).createSignedUrl(path, _longLived);
+    final key = _r2Key(bucket, path);
+    try {
+      final bytes = await file.readAsBytes();
+      await _r2.yukle(key: key, bytes: bytes, contentType: contentType, onProgress: onProgress);
+      onProgress?.call(1);
+      return '$r2Sema://r2/$key';
+    } catch (_) {
+      await _storage.from(bucket).upload(path, file, fileOptions: _options(contentType));
+      onProgress?.call(1);
+      return _storage.from(bucket).createSignedUrl(path, _longLived);
+    }
   }
 
   /// Yalnızca yol saklanan içerikler (kapsüller) için: indirme URL'si
@@ -381,6 +484,11 @@ class MediaService {
     try {
       await _storage.from(bucket).remove(list);
     } catch (_) {}
+    for (final path in list) {
+      try {
+        await _r2.sil(_r2Key(bucket, path));
+      } catch (_) {}
+    }
   }
 
   /// Bir klasördeki tüm dosyaları (alt klasörler dahil) siler.
@@ -397,6 +505,26 @@ class MediaService {
         }
       }
       await deletePaths(files, bucket: bucket);
+    } catch (_) {}
+    // R2 tarafındaki karşılığı da temizle.
+    try {
+      final keys = await _r2.listele('${_r2Key(bucket, folder)}/');
+      for (final k in keys) {
+        await _r2.sil(k);
+      }
+    } catch (_) {}
+  }
+
+  /// Bir klasördeki R2 nesnelerini siler; [koru] alt klasörü hariç tutulur
+  /// (ör. yeni avatar klasörü). Supabase Storage'a dokunmaz.
+  Future<void> r2EskiTemizle(String klasor, {required String koru, String bucket = mediaBucket}) async {
+    try {
+      final kok = '${_r2Key(bucket, klasor)}/';
+      final sakla = '${_r2Key(bucket, koru)}/';
+      final keys = await _r2.listele(kok);
+      for (final k in keys) {
+        if (!k.startsWith(sakla)) await _r2.sil(k);
+      }
     } catch (_) {}
   }
 

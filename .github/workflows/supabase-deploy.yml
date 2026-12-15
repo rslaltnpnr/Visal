@@ -1,7 +1,7 @@
 name: Supabase Deploy
 
-# Veritabanı şeması, depolama/realtime kuralları, zamanlanmış işler ve
-# send-push Edge Function'ı Supabase projesine yükler.
+# Veritabanı şeması, depolama/realtime kuralları, zamanlanmış işler,
+# send-push ve r2-sign Edge Function'ları Supabase projesine yükler.
 #
 # Gerekli secret'lar (Settings → Secrets and variables → Actions):
 #   SUPABASE_ACCESS_TOKEN  supabase.com/dashboard/account/tokens
@@ -101,6 +101,10 @@ jobs:
       - name: send-push fonksiyonu
         if: steps.check.outputs.ready == 'true' && steps.check.outputs.push == 'true'
         run: supabase functions deploy send-push --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
+
+      - name: r2-sign fonksiyonu
+        if: steps.check.outputs.ready == 'true'
+        run: supabase functions deploy r2-sign --project-ref "$PROJECT_REF" --use-api
 
       - name: Push uç noktasını veritabanına yaz
         if: steps.check.outputs.ready == 'true' && steps.check.outputs.push == 'true'

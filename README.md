@@ -162,3 +162,20 @@ flutter analyze
 flutter test                    # domain + satır dönüşümü birim testleri
 bash supabase/tests/run.sh      # RLS, RPC, depolama ve realtime kuralları
 ```
+
+## Medya deposu (Cloudflare R2)
+
+Medya dosyaları artık Supabase Storage yerine Cloudflare R2'de tutulabilir.
+Veritabanı, auth ve realtime Supabase'de kalır; yalnızca dosya depolama R2'ye taşınır.
+
+- Bucket: `visal-media` (özel - her erişim kısa ömürlü imzalı URL ile)
+- Yükleme/indirme izni `r2-sign` Edge Function'ından alınır; fonksiyon kullanıcıyı
+  ve dosyanın ait olduğu çiftin üyeliğini doğrular.
+- Anahtar düzeni: `media/{couple_id}/...` ve `avatars/{user_id}/...`
+- Uygulama, referansı `visal-r2://r2/<anahtar>` olarak saklar; görüntülerken çözülür.
+- Eski Supabase kayıtları (imzalı URL) çalışmaya devam eder; geçiş kademelidir.
+
+Fonksiyon secret'ları (Supabase → Edge Functions → Secrets):
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `R2_BUCKET`
+
+R2'ye ulaşılamazsa uygulama otomatik olarak Supabase Storage'a geri düşer.

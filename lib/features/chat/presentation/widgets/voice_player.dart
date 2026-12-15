@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../../../../core/services/media_service.dart';
 import '../../../../core/utils/date_x.dart';
 
 /// Sesli mesaj oynatıcı: oynat/durdur + dalga çubuğu ilerlemesi.
-class VoicePlayer extends StatefulWidget {
+class VoicePlayer extends ConsumerStatefulWidget {
   const VoicePlayer({
     super.key,
     required this.url,
@@ -25,7 +27,7 @@ class VoicePlayer extends StatefulWidget {
   State<VoicePlayer> createState() => _VoicePlayerState();
 }
 
-class _VoicePlayerState extends State<VoicePlayer> {
+class _VoicePlayerState extends ConsumerState<VoicePlayer> {
   AudioPlayer? _player;
   final _subs = <StreamSubscription<dynamic>>[];
   Duration _position = Duration.zero;
@@ -71,7 +73,8 @@ class _VoicePlayerState extends State<VoicePlayer> {
           setState(() => _playing = s.playing && s.processingState != ProcessingState.completed);
         }));
       try {
-        widget.url.startsWith('/') ? await p.setFilePath(widget.url) : await p.setUrl(widget.url);
+        final adres = await ref.read(mediaServiceProvider).resolveUrl(widget.url);
+        adres.startsWith('/') ? await p.setFilePath(adres) : await p.setUrl(adres);
       } catch (_) {}
       if (mounted) setState(() => _loading = false);
     }
