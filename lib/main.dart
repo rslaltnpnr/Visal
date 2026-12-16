@@ -15,6 +15,7 @@ import 'core/config/env.dart';
 import 'core/config/setup_required_app.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/preferences_service.dart';
+import 'core/services/secure_local_storage.dart';
 import 'core/theme/app_assets.dart';
 import 'firebase_options.dart';
 
@@ -37,7 +38,13 @@ Future<void> main() async {
   await Supabase.initialize(
     url: Env.supabaseUrl,
     publishableKey: Env.supabaseAnonKey,
-    authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.pkce),
+    authOptions: FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.pkce,
+      // Oturum jetonları düz metin yerine şifreli depoda tutulur.
+      localStorage: SecureLocalStorage(
+        persistSessionKey: "sb-${Uri.parse(Env.supabaseUrl).host.split('.').first}-auth-token",
+      ),
+    ),
   );
 
   // Firebase yalnızca push bildirimleri (FCM) için kullanılır ve isteğe bağlıdır.

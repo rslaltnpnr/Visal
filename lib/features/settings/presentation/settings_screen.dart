@@ -1,11 +1,15 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/preferences_service.dart';
 import '../../../core/services/presence_service.dart';
+import '../../../core/services/update_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
@@ -78,6 +82,34 @@ class SettingsList extends ConsumerWidget {
             children: [
               tile(Icons.people_outline_rounded, 'Partner yönetimi', Routes.settingsPartner),
               tile(Icons.person_outline_rounded, 'Hesap', Routes.settingsAccount),
+              ListTile(
+                leading: const SoftIcon(Icons.chat_bubble_outline_rounded, size: 36),
+                title: Text('Geri bildirim', style: context.text.bodyLarge),
+                subtitle: Text('Beta hakkında ne düşünüyorsun?', style: context.text.labelMedium),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: () async {
+                  final uri = Uri(
+                    scheme: 'mailto',
+                    path: 'admin@rslaltnpnr.com.tr',
+                    queryParameters: {
+                      'subject': 'Visal beta geri bildirimi',
+                      'body': 'Ne oldu:\n\n\nBeklediğim:\n\n\nCihaz: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+                    },
+                  );
+                  final ok = await launchUrl(uri);
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('E-posta uygulaması açılamadı. Bize admin@rslaltnpnr.com.tr adresinden yazabilirsin.')),
+                    );
+                  }
+                },
+              ),
+              ListTile(
+                leading: const SoftIcon(Icons.system_update_alt_rounded, size: 36),
+                title: Text('Güncellemeler', style: context.text.bodyLarge),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => guncellemeKontrol(context, ref),
+              ),
             ],
           ),
         ),
@@ -104,6 +136,41 @@ class SettingsList extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// GitHub Releases'te yeni sürüm var mı diye bakar; varsa indirme sayfasını açar.
+Future<void> guncellemeKontrol(BuildContext context, WidgetRef ref) async {
+  final bilgi = await ref.read(updateServiceProvider).kontrol();
+  if (!context.mounted) return;
+  if (bilgi == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Yeni sürüm yok - en güncel Visal'dasın.")),
+    );
+    return;
+  }
+  final indir = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Yeni sürüm: ${bilgi.etiket}'),
+      content: SingleChildScrollView(
+        child: Text(bilgi.notlar.isEmpty ? 'Yeni sürüm hazır.' : bilgi.notlar),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Sonra')),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text('İndir (${bilgi.boyutMb} MB)'),
+        ),
+      ],
+    ),
+  );
+  if (indir != true) return;
+  final ok = await launchUrl(Uri.parse(bilgi.apkUrl), mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('İndirme sayfası açılamadı.')),
     );
   }
 }

@@ -21,13 +21,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _beta = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _loading = false;
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _password, _confirm]) {
+    for (final c in [_name, _email, _beta, _password, _confirm]) {
       c.dispose();
     }
     super.dispose();
@@ -42,6 +43,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             name: _name.text,
             email: _email.text,
             password: _password.text,
+            betaCode: _beta.text,
           );
       if (result == RegisterResult.confirmEmail && mounted) {
         await showDialog<void>(
@@ -92,6 +94,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   autofillHints: const [AutofillHints.email],
                   validator: Validators.email,
                   decoration: const InputDecoration(labelText: 'E-posta'),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _beta,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.next,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Beta davet kodunu gir' : null,
+                  decoration: const InputDecoration(labelText: 'Beta davet kodu', hintText: 'BETA-XXXX-XXXX'),
                 ),
                 const SizedBox(height: 14),
                 PasswordField(

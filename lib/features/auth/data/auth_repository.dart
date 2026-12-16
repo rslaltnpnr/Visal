@@ -46,12 +46,13 @@ class AuthRepository {
     required String name,
     required String email,
     required String password,
+    required String betaCode,
   }) async {
     try {
       final res = await _auth.signUp(
         email: email.trim(),
         password: password,
-        data: {'name': name.trim()},
+        data: {'name': name.trim(), 'beta_code': betaCode.trim().toUpperCase()},
         emailRedirectTo: Env.authRedirect,
       );
       return res.session != null ? RegisterResult.signedIn : RegisterResult.confirmEmail;
