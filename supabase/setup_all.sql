@@ -1661,6 +1661,89 @@ create trigger beta_kodu_kontrol
   before insert on auth.users
   for each row execute function private.check_beta_code();
 
+-- ===== 20261217000001_e2ee_keys.sql =====
+-- Uçtan uca şifreleme açık anahtarları (2026-12-17)
+-- Özel anahtarlar cihazda kalır; burada yalnızca HERKESE AÇIK anahtarlar tutulur.
+-- Eşleşen iki partner birbirinin açık anahtarını görür, çift anahtarı otomatik türetilir.
+
+create table if not exists public.e2ee_public_keys (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  public_key text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.e2ee_public_keys enable row level security;
+revoke all on public.e2ee_public_keys from anon;
+grant select, insert, update on public.e2ee_public_keys to authenticated;
+
+-- Herkes yalnızca kendi satırını yazar; partnerinin satırını okuyabilir.
+drop policy if exists "e2ee_kendi_yaz" on public.e2ee_public_keys;
+create policy "e2ee_kendi_yaz" on public.e2ee_public_keys
+  for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "e2ee_kendi_guncelle" on public.e2ee_public_keys;
+create policy "e2ee_kendi_guncelle" on public.e2ee_public_keys
+  for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "e2ee_oku" on public.e2ee_public_keys;
+create policy "e2ee_oku" on public.e2ee_public_keys
+  for select to authenticated
+  using (
+    user_id = (select auth.uid())
+    or exists (
+      select 1
+      from public.couples c
+      where c.id = (
+        select p.couple_id from public.profiles p where p.id = (select auth.uid())
+      )
+      and e2ee_public_keys.user_id = any (c.members)
+    )
+  );
+
+-- ===== 20261218000001_e2ee_push.sql =====
+-- E2EE sonrası mesaj bildirimi (2026-12-18)
+-- Sunucu mesaj metnini artık okuyamaz (şifreli): bildirim metni tür ve love_kind
+-- üzerinden üretilir, içerik sunucuya açık gitmez.
+
+create or replace function private.on_message_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  partner uuid := private.partner_of(new.couple_id, new.sender_id);
+  sender text := private.first_name((select name from public.profiles where id = new.sender_id));
+  body text;
+begin
+  if partner is null then return new; end if;
+  if new.type = 'love' then
+    perform private.enqueue_push(partner, 'love', 'love', 'VISAL',
+      sender || ' ' || case new.love_kind
+        when 'miss' then 'seni özledi.'
+        when 'kiss' then 'sana bir öpücük gönderdi.'
+        when 'home' then 'eve geliyor.'
+        when 'coffee' then 'kahve içmek istiyor.'
+        when 'call' then 'müsait misin diye soruyor.'
+        else 'seni düşünüyor.' end,
+      '/chat', 'Yeni mesaj', false, 'chat');
+    return new;
+  end if;
+  body := case new.type
+    when 'image' then '📷 Fotoğraf'
+    when 'video' then '🎬 Video'
+    when 'voice' then '🎤 Sesli mesaj'
+    when 'file' then '📎 ' || coalesce(new.media ->> 'name', 'Dosya')
+    when 'gif' then 'GIF'
+    else 'Yeni mesaj' end;
+  perform private.enqueue_push(partner, 'messages', 'message', sender, body, '/chat', 'Yeni mesaj', false, 'chat');
+  return new;
+end;
+$$;
+
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
 insert into supabase_migrations.schema_migrations (version, name) values ('20260929000001', 'schema') on conflict (version) do nothing;
@@ -1668,4 +1751,6 @@ insert into supabase_migrations.schema_migrations (version, name) values ('20260
 insert into supabase_migrations.schema_migrations (version, name) values ('20260929000003', 'jobs') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261215000001', 'beta_limit') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261216000001', 'beta_codes') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261217000001', 'e2ee_keys') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261218000001', 'e2ee_push') on conflict (version) do nothing;
 commit;

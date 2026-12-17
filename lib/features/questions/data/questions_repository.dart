@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/supabase_providers.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/security/e2ee_keys.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/utils/failure.dart';
 import '../domain/question.dart';
@@ -13,15 +14,17 @@ final questionsRepositoryProvider = Provider<QuestionsRepository>((ref) => Quest
       ref.watch(tableBusProvider),
       requireCoupleId(ref),
       ref.watch(currentUidProvider)!,
+      ref.watch(sifreleYardimProvider),
     ));
 
 class QuestionsRepository {
-  QuestionsRepository(this._db, this._bus, this.coupleId, this.uid);
+  QuestionsRepository(this._db, this._bus, this.coupleId, this.uid, this._sifre);
 
   final SupabaseClient _db;
   final TableBus _bus;
   final String coupleId;
   final String uid;
+  final SifreYardim _sifre;
 
   SupabaseQueryBuilder get _questions => _db.from('questions');
   SupabaseQueryBuilder get _answers => _db.from('answers');
@@ -84,7 +87,9 @@ class QuestionsRepository {
             .eq('question_id', questionId)
             .eq('user_id', ofUid)
             .maybeSingle();
-        return row == null ? null : Answer.fromRow(row);
+        if (row == null) return null;
+        final a = Answer.fromRow(row);
+        return Answer(uid: a.uid, questionId: a.questionId, text: await _sifre.coz(a.text), createdAt: a.createdAt);
       });
 
   /// Cevap eklenince tetikleyici sorudaki `answered_by` listesini günceller.
@@ -94,7 +99,7 @@ class QuestionsRepository {
         'couple_id': coupleId,
         'question_id': questionId,
         'user_id': uid,
-        'text': text.trim(),
+        'text': await _sifre.sifrele(text.trim()),
       });
     } catch (e) {
       throw AppFailure.from(e);
@@ -106,12 +111,13 @@ class QuestionsRepository {
 
   Future<void> setMood(String emoji) async {
     final day = dayKey(DateTime.now());
+    final sifreli = await _sifre.sifrele(emoji);
     try {
       try {
-        await _moods.insert({'couple_id': coupleId, 'user_id': uid, 'day': day, 'emoji': emoji});
+        await _moods.insert({'couple_id': coupleId, 'user_id': uid, 'day': day, 'emoji': sifreli});
       } on PostgrestException catch (e) {
         if (e.code != '23505') rethrow;
-        await _moods.update({'emoji': emoji}).eq('couple_id', coupleId).eq('user_id', uid).eq('day', day);
+        await _moods.update({'emoji': sifreli}).eq('couple_id', coupleId).eq('user_id', uid).eq('day', day);
       }
     } catch (e) {
       throw AppFailure.from(e);
@@ -127,7 +133,8 @@ class QuestionsRepository {
             .eq('user_id', ofUid)
             .eq('day', dayKey(DateTime.now()))
             .maybeSingle();
-        return row == null ? null : Mood.fromRow(row);
+        if (row == null) return null;
+        return Mood.fromRow({...row, 'emoji': await _sifre.coz(row['emoji'] as String? ?? '')});
       }, alsoTables: const ['couple_members']);
 }
 

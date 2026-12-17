@@ -99,8 +99,7 @@ class Message {
         MessageType.gif => 'GIF',
       };
 
-  factory Message.fromRow(Map<String, dynamic> d) {
-    final mediaMap = (d['media'] as Map?)?.cast<String, dynamic>();
+  factory Message.fromRow(Map<String, dynamic> d) {    final mediaMap = (d['media'] as Map?)?.cast<String, dynamic>();
     final replyMap = (d['reply_to'] as Map?)?.cast<String, dynamic>();
     return Message(
       id: d['id'] as String,
@@ -118,6 +117,39 @@ class Message {
       deletedForAll: d['deleted_for_all'] as bool? ?? false,
       pinned: d['pinned'] as bool? ?? false,
       loveKind: LoveKind.values.where((k) => k.name == d['love_kind']).firstOrNull,
+    );
+  }
+
+  /// Satırı okur ve şifreli alanları (metin, yanıt önizlemesi) cihazda çözer.
+  static Future<Message> fromRowCoz(Map<String, dynamic> d, Future<String> Function(String) coz) async {
+    final m = Message.fromRow(d);
+    final metin = m.text == null ? null : await coz(m.text!);
+    ReplyRef? yanit = m.replyTo;
+    if (yanit != null) {
+      yanit = ReplyRef(
+        id: yanit.id,
+        senderId: yanit.senderId,
+        preview: await coz(yanit.preview),
+        type: yanit.type,
+      );
+    }
+    return Message(
+      id: m.id,
+      senderId: m.senderId,
+      type: m.type,
+      createdAt: m.createdAt,
+      text: metin,
+      mediaUrl: m.mediaUrl,
+      media: m.media,
+      replyTo: yanit,
+      reactions: m.reactions,
+      editedAt: m.editedAt,
+      seenBy: m.seenBy,
+      deletedFor: m.deletedFor,
+      deletedForAll: m.deletedForAll,
+      pinned: m.pinned,
+      loveKind: m.loveKind,
+      pending: m.pending,
     );
   }
 }

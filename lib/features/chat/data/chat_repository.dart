@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/services/media_service.dart';
 import '../../../core/services/supabase_providers.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/security/e2ee_keys.dart';
 import '../../../core/utils/failure.dart';
 import '../domain/message.dart';
 
@@ -14,16 +15,18 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
     ref.watch(mediaServiceProvider),
     requireCoupleId(ref),
     ref.watch(currentUidProvider)!,
+    ref.watch(sifreleYardimProvider),
   );
 });
 
 class ChatRepository {
-  ChatRepository(this._db, this._media, this.coupleId, this.uid);
+  ChatRepository(this._db, this._media, this.coupleId, this.uid, this._sifre);
 
   final SupabaseClient _db;
   final MediaService _media;
   final String coupleId;
   final String uid;
+  final SifreYardim _sifre;
 
   static const pageSize = 40;
 
@@ -42,7 +45,7 @@ class ChatRepository {
       .eq('couple_id', coupleId)
       .order('created_at')
       .limit(limit)
-      .map((rows) => rows.map(Message.fromRow).toList());
+      .asyncMap((rows) async => Future.wait(rows.map((r) => Message.fromRowCoz(r, _sifre.coz))));
 
   Stream<Message?> watchPinned(TableBus bus) => watchQuery(
         _db,
@@ -58,7 +61,7 @@ class ChatRepository {
               .order('pinned_at', ascending: false)
               .limit(1)
               .maybeSingle();
-          return row == null ? null : Message.fromRow(row);
+          return row == null ? null : await Message.fromRowCoz(row, _sifre.coz);
         },
       );
 
@@ -74,7 +77,20 @@ class ChatRepository {
 
   Future<void> _insert(Map<String, dynamic> row) async {
     try {
-      await _table.insert(row);
+      // Metin ve yanıt önizlemesi cihazda şifrelenir; sunucu yalnızca şifreli veriyi görür.
+      final gonderilecek = Map<String, dynamic>.from(row);
+      if (gonderilecek['text'] is String) {
+        gonderilecek['text'] = await _sifre.sifrele(gonderilecek['text'] as String);
+      }
+      final yanit = gonderilecek['reply_to'];
+      if (yanit is Map) {
+        final kopya = Map<String, dynamic>.from(yanit);
+        if (kopya['text'] is String) {
+          kopya['text'] = await _sifre.sifrele(kopya['text'] as String);
+        }
+        gonderilecek['reply_to'] = kopya;
+      }
+      await _table.insert(gonderilecek);
     } catch (e) {
       throw AppFailure.from(e);
     }
@@ -129,7 +145,8 @@ class ChatRepository {
         if (replyTo != null) 'reply_to': replyTo.toMap(),
       });
 
-  Future<void> edit(String id, String text) => _rpc<void>('edit_message', {'p_id': id, 'p_text': text});
+  Future<void> edit(String id, String text) async =>
+      _rpc<void>('edit_message', {'p_id': id, 'p_text': await _sifre.sifrele(text)});
 
   Future<void> deleteForMe(String id) => _rpc<void>('delete_message_for_me', {'p_id': id});
 

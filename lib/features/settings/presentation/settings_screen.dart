@@ -1,9 +1,12 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/security/e2ee_keys.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/services/notification_service.dart';
@@ -110,6 +113,13 @@ class SettingsList extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                 onTap: () => guncellemeKontrol(context, ref),
               ),
+              ListTile(
+                leading: const SoftIcon(Icons.lock_outline_rounded, size: 36),
+                title: Text('Şifreleme anahtarları', style: context.text.bodyLarge),
+                subtitle: Text('Uçtan uca şifreleme için anahtar paylaşımı', style: context.text.labelMedium),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => sifrelemeAnahtarlari(context, ref),
+              ),
             ],
           ),
         ),
@@ -173,4 +183,143 @@ Future<void> guncellemeKontrol(BuildContext context, WidgetRef ref) async {
       const SnackBar(content: Text('İndirme sayfası açılamadı.')),
     );
   }
+}
+
+/// Uçtan uca şifreleme anahtarlarının paylaşım ekranı.
+Future<void> sifrelemeAnahtarlari(BuildContext context, WidgetRef ref) async {
+  final benim = await ref.read(e2eeServiceProvider).acikAnahtarim();
+  final partner = ref.read(partnerAcikAnahtarProvider).value ?? '';
+  if (!context.mounted) return;
+  final giris = TextEditingController(text: partner);
+  final kurtarma = TextEditingController();
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Şifreleme anahtarları', style: Theme.of(ctx).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          Text(
+            'Anahtarlar cihazında kalır, sunucuya gönderilmez. '
+            'Önce sen bu anahtarı partnerine gönder (ör. WhatsApp), '
+            'o kendi telefonunda "partnerin anahtarı" alanına yapıştırıp kaydetsin. '
+            'Sonra o da kendi anahtarını sana göndersin - sen de buraya yapıştır.',
+            style: Theme.of(ctx).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 14),
+          Text('Senin açık anahtarın', style: Theme.of(ctx).textTheme.labelMedium),
+          Row(
+            children: [
+              Expanded(
+                child: SelectableText(
+                  benim,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                  maxLines: 3,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Kopyala',
+                onPressed: () => Clipboard.setData(ClipboardData(text: benim)),
+                icon: const Icon(Icons.copy_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: giris,
+            decoration: const InputDecoration(labelText: 'Partnerin anahtarı'),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              FilledButton(
+                onPressed: () async {
+                  await partnerAnahtarKaydet(giris.text);
+                  ref.invalidate(partnerAcikAnahtarProvider);
+                  ref.invalidate(ciftAnahtariProvider);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Kaydet'),
+              ),
+              const SizedBox(width: 10),
+              TextButton(
+                onPressed: () async {
+                  await partnerAnahtarSil();
+                  ref.invalidate(partnerAcikAnahtarProvider);
+                  ref.invalidate(ciftAnahtariProvider);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Anahtarı sil'),
+              ),
+            ],
+          ),
+          const Divider(height: 28),
+          Text('Kurtarma kodu', style: Theme.of(ctx).textTheme.labelMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Cihaz değiştirirsen anahtarını bu kodla geri yükleyebilirsin. Kod, anahtarının kendisidir - kimseyle paylaşma, güvenli bir yerde sakla.',
+            style: Theme.of(ctx).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              OutlinedButton(
+                onPressed: () async {
+                  final kod = await ref.read(e2eeServiceProvider).kurtarmaKodu();
+                  if (!ctx.mounted) return;
+                  await showDialog<void>(
+                    context: ctx,
+                    builder: (d) => AlertDialog(
+                      title: const Text('Kurtarma kodu'),
+                      content: SingleChildScrollView(
+                        child: SelectableText(kod, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Clipboard.setData(ClipboardData(text: kod)),
+                          child: const Text('Kopyala'),
+                        ),
+                        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Kapat')),
+                      ],
+                    ),
+                  );
+                },
+                child: const Text('Göster'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: kurtarma,
+            decoration: const InputDecoration(labelText: 'Kurtarma kodunu yapıştır'),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              FilledButton(
+                onPressed: () async {
+                  final ok = await ref.read(e2eeServiceProvider).kurtarmadanKur(kurtarma.text);
+                  ref.invalidate(partnerAcikAnahtarProvider);
+                  ref.invalidate(ciftAnahtariProvider);
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      SnackBar(content: Text(ok ? 'Anahtar geri yüklendi.' : 'Kod geçersiz.')),
+                    );
+                  }
+                },
+                child: const Text('Geri yükle'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+  giris.dispose();
+  kurtarma.dispose();
 }

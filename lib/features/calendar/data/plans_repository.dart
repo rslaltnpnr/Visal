@@ -7,6 +7,7 @@ import '../../../core/session/session_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/utils/failure.dart';
+import '../../../core/security/e2ee_keys.dart';
 import '../domain/plan_models.dart';
 
 final plansRepositoryProvider = Provider<PlansRepository>((ref) => PlansRepository(
@@ -14,15 +15,66 @@ final plansRepositoryProvider = Provider<PlansRepository>((ref) => PlansReposito
       ref.watch(tableBusProvider),
       requireCoupleId(ref),
       ref.watch(currentUidProvider)!,
+      ref.watch(sifreleYardimProvider),
     ));
 
 class PlansRepository {
-  PlansRepository(this._db, this._bus, this.coupleId, this.uid);
+  PlansRepository(this._db, this._bus, this.coupleId, this.uid, this._sifre);
 
   final SupabaseClient _db;
   final TableBus _bus;
   final String coupleId;
   final String uid;
+  final SifreYardim _sifre;
+
+  /// Etkinlik satırındaki şifreli alanları çözer.
+  Future<PlanEvent> _eventCoz(Map<String, dynamic> r) async {
+    final kopya = Map<String, dynamic>.from(r);
+    kopya['title'] = await _sifre.coz(r['title'] as String? ?? '');
+    final note = r['note'] as String?;
+    if (note != null && note.isNotEmpty) kopya['note'] = await _sifre.coz(note);
+    final yer = r['location'] as String?;
+    if (yer != null && yer.isNotEmpty) kopya['location'] = await _sifre.coz(yer);
+    return PlanEvent.fromRow(kopya);
+  }
+
+  /// Etkinliğin metin alanlarını şifreleyip satır haritası verir.
+  Future<Map<String, dynamic>> _eventSifrele(PlanEvent e) async {
+    final satir = e.toRow();
+    satir['title'] = await _sifre.sifrele(e.title);
+    final note = e.note;
+    if (note != null && note.isNotEmpty) satir['note'] = await _sifre.sifrele(note);
+    final yer = e.location;
+    if (yer != null && yer.isNotEmpty) satir['location'] = await _sifre.sifrele(yer);
+    return satir;
+  }
+
+  /// Görev satırındaki şifreli alanları çözer.
+  Future<CoupleTask> _taskCoz(Map<String, dynamic> r) async {
+    final kopya = Map<String, dynamic>.from(r);
+    kopya['title'] = await _sifre.coz(r['title'] as String? ?? '');
+    final aciklama = r['description'] as String?;
+    if (aciklama != null && aciklama.isNotEmpty) kopya['description'] = await _sifre.coz(aciklama);
+    return CoupleTask.fromRow(kopya);
+  }
+
+  Future<Map<String, dynamic>> _taskSifrele(CoupleTask t) async {
+    final satir = t.toRow();
+    satir['title'] = await _sifre.sifrele(t.title);
+    if (t.description.isNotEmpty) satir['description'] = await _sifre.sifrele(t.description);
+    return satir;
+  }
+
+  /// Hedef satırındaki şifreli başlığı çözer.
+  Future<CoupleGoal> _goalCoz(Map<String, dynamic> r) async {
+    return CoupleGoal.fromRow({...r, 'title': await _sifre.coz(r['title'] as String? ?? '')});
+  }
+
+  Future<Map<String, dynamic>> _goalSifrele(CoupleGoal g) async {
+    final satir = g.toRow();
+    satir['title'] = await _sifre.sifrele(g.title);
+    return satir;
+  }
 
   SupabaseQueryBuilder get _events => _db.from('events');
   SupabaseQueryBuilder get _tasks => _db.from('tasks');
@@ -51,13 +103,13 @@ class PlansRepository {
             .lt('date', dbDate(to))
             .order('date')
             .order('starts_at');
-        return rows.map(PlanEvent.fromRow).toList();
+        return Future.wait(rows.map(_eventCoz));
       });
 
   /// Tekrarlayan tüm etkinlikler (sayıca az).
   Stream<List<PlanEvent>> watchRepeating() => _watch('events', () async {
         final rows = await _events.select().eq('couple_id', coupleId).neq('repeat', 'none').limit(200);
-        return rows.map(PlanEvent.fromRow).toList();
+        return Future.wait(rows.map(_eventCoz));
       });
 
   Stream<List<PlanEvent>> watchUpcoming() => _watch('events', () async {
@@ -68,19 +120,20 @@ class PlansRepository {
             .order('date')
             .order('starts_at')
             .limit(30);
-        return rows.map(PlanEvent.fromRow).toList();
+        return Future.wait(rows.map(_eventCoz));
       });
 
   Stream<PlanEvent?> watchEvent(String id) => _watch('events', () async {
         final row = await _events.select().eq('id', id).maybeSingle();
-        return row == null ? null : PlanEvent.fromRow(row);
+        return row == null ? null : await _eventCoz(row);
       });
 
   Future<void> saveEvent(PlanEvent e) => _write('events', () async {
+        final satir = await _eventSifrele(e);
         if (e.id.isEmpty) {
-          await _events.insert({...e.toRow(), 'couple_id': coupleId, 'created_by': uid});
+          await _events.insert({...satir, 'couple_id': coupleId, 'created_by': uid});
         } else {
-          await _events.update({...e.toRow(), 'updated_at': dbTs(DateTime.now())}).eq('id', e.id);
+          await _events.update({...satir, 'updated_at': dbTs(DateTime.now())}).eq('id', e.id);
         }
       });
 
@@ -96,14 +149,15 @@ class PlansRepository {
   Stream<List<CoupleTask>> watchTasks() => _watch('tasks', () async {
         final rows =
             await _tasks.select().eq('couple_id', coupleId).order('created_at', ascending: false).limit(200);
-        return rows.map(CoupleTask.fromRow).toList();
+        return Future.wait(rows.map(_taskCoz));
       });
 
   Future<void> saveTask(CoupleTask t) => _write('tasks', () async {
+        final satir = await _taskSifrele(t);
         if (t.id.isEmpty) {
-          await _tasks.insert({...t.toRow(), 'couple_id': coupleId, 'created_by': uid});
+          await _tasks.insert({...satir, 'couple_id': coupleId, 'created_by': uid});
         } else {
-          await _tasks.update(t.toRow()).eq('id', t.id);
+          await _tasks.update(satir).eq('id', t.id);
         }
       });
 
@@ -122,14 +176,15 @@ class PlansRepository {
 
   Stream<List<CoupleGoal>> watchGoals() => _watch('goals', () async {
         final rows = await _goals.select().eq('couple_id', coupleId).order('created_at');
-        return rows.map(CoupleGoal.fromRow).toList();
+        return Future.wait(rows.map(_goalCoz));
       });
 
   Future<void> saveGoal(CoupleGoal g) => _write('goals', () async {
+        final satir = await _goalSifrele(g);
         if (g.id.isEmpty) {
-          await _goals.insert({...g.toRow(), 'couple_id': coupleId, 'created_by': uid});
+          await _goals.insert({...satir, 'couple_id': coupleId, 'created_by': uid});
         } else {
-          await _goals.update(g.toRow()).eq('id', g.id);
+          await _goals.update(satir).eq('id', g.id);
         }
       });
 

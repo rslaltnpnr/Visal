@@ -55,6 +55,11 @@ functions/lib/
 functions/.env.local
 rules-test/node_modules/
 
+# İmza anahtarı ve yerel yapılandırma - ASLA commitlenmemeli
+android/key.properties
+*.jks
+*.keystore
+
 # Firebase yapılandırma dosyaları (flutterfire configure üretir; gizli değildir ama projeye özeldir)
 # android/app/google-services.json
 # ios/Runner/GoogleService-Info.plist

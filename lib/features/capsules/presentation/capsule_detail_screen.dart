@@ -46,7 +46,8 @@ class _CapsuleDetailScreenState extends ConsumerState<CapsuleDetailScreen> {
     final content = await repo.fetchContent(widget.capsuleId);
     final urls = <String>[];
     for (final m in content?.media ?? const <CapsuleMediaRef>[]) {
-      urls.add(await repo.mediaUrl(m.path));
+      // Şifreli kapsül medyası indirilip çözülür; oynatıcılar yerel dosya alır.
+      urls.add(await repo.cozulmusMedya(m.path));
     }
     return (content, urls);
   }

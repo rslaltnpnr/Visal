@@ -92,6 +92,13 @@ class _VideoView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (isE2eRef(url)) {
+      return ref.watch(mediaFileProvider(url)).when(
+        data: (yol) => _Oynatici(url: yol),
+        loading: () => const LoadingView(),
+        error: (_, _) => const Center(child: Icon(Icons.videocam_off_outlined, color: Colors.white54, size: 48)),
+      );
+    }
     if (!isR2Ref(url)) return _Oynatici(url: url);
     return ref.watch(mediaUrlProvider(url)).when(
       data: (adres) => _Oynatici(url: adres),

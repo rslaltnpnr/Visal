@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/services/media_service.dart';
 import '../../../core/services/supabase_providers.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/security/e2ee_keys.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/utils/failure.dart';
 import '../domain/memory.dart';
@@ -15,22 +16,35 @@ final memoriesRepositoryProvider = Provider<MemoriesRepository>((ref) => Memorie
       ref.watch(mediaServiceProvider),
       requireCoupleId(ref),
       ref.watch(currentUidProvider)!,
+      ref.watch(sifreleYardimProvider),
     ));
 
 class MemoriesRepository {
-  MemoriesRepository(this._db, this._bus, this._media, this.coupleId, this.uid);
+  MemoriesRepository(this._db, this._bus, this._media, this.coupleId, this.uid, this._sifre);
 
   final SupabaseClient _db;
   final TableBus _bus;
   final MediaService _media;
   final String coupleId;
   final String uid;
+  final SifreYardim _sifre;
 
   SupabaseQueryBuilder get _memories => _db.from('memories');
   SupabaseQueryBuilder get _story => _db.from('timeline');
 
   String newId() => const Uuid().v4();
   String folder(String id) => '$coupleId/memories/$id';
+
+  /// Satırdaki şifreli alanları çöz (başlık + açıklama).
+  Future<Memory> _cozMemory(Map<String, dynamic> r) async {
+    final kopya = Map<String, dynamic>.from(r);
+    kopya['title'] = await _sifre.coz(r['title'] as String? ?? '');
+    final aciklama = r['description'] as String?;
+    if (aciklama != null && aciklama.isNotEmpty) kopya['description'] = await _sifre.coz(aciklama);
+    final yer = r['location'] as String?;
+    if (yer != null && yer.isNotEmpty) kopya['location'] = await _sifre.coz(yer);
+    return Memory.fromRow(kopya);
+  }
 
   Stream<T> _watch<T>(String table, Future<T> Function() fetch) =>
       watchQuery(_db, _bus, table: table, column: 'couple_id', value: coupleId, fetch: fetch);
@@ -46,12 +60,12 @@ class MemoriesRepository {
           MemoryFilter.travel => q.eq('is_travel', true),
         };
         final rows = await q.order('date', ascending: false).order('created_at', ascending: false).limit(limit);
-        return rows.map(Memory.fromRow).toList();
+        return Future.wait(rows.map(_cozMemory));
       });
 
   Stream<Memory?> watchOne(String id) => _watch('memories', () async {
         final row = await _memories.select().eq('id', id).maybeSingle();
-        return row == null ? null : Memory.fromRow(row);
+        return row == null ? null : await _cozMemory(row);
       });
 
   /// Bugün geçmişte: aynı gün-ay, önceki yıllar.
@@ -65,7 +79,7 @@ class MemoriesRepository {
           .lt('date', dbDate(DateTime(now.year)))
           .order('date', ascending: false)
           .limit(10);
-      return rows.map(Memory.fromRow).toList();
+      return Future.wait(rows.map(_cozMemory));
     });
   }
 
@@ -106,6 +120,12 @@ class MemoriesRepository {
         isTravel: memory.isTravel,
       );
       final data = full.toRow();
+      // Başlık ve açıklama cihazda şifrelenir; sunucu okuyamaz.
+      data['title'] = await _sifre.sifrele(full.title);
+      final aciklama = full.description;
+      if (aciklama.isNotEmpty) data['description'] = await _sifre.sifrele(aciklama);
+      final yer = full.location;
+      if (yer != null && yer.isNotEmpty) data['location'] = await _sifre.sifrele(yer);
       if (isNew) {
         await _memories.insert({...data, 'id': id, 'couple_id': coupleId, 'created_by': uid});
       } else {
@@ -147,7 +167,11 @@ class MemoriesRepository {
 
   Stream<List<StoryEvent>> watchStory() => _watch('timeline', () async {
         final rows = await _story.select().eq('couple_id', coupleId).order('date');
-        return rows.map(StoryEvent.fromRow).toList();
+        return Future.wait(rows.map((r) async => StoryEvent.fromRow({
+              ...r,
+              'title': await _sifre.coz(r['title'] as String? ?? ''),
+              'description': await _sifre.coz(r['description'] as String? ?? ''),
+            })));
       });
 
   Future<void> saveStory(StoryEvent event, {PickedMedia? photo}) async {
@@ -155,6 +179,9 @@ class MemoriesRepository {
     final id = isNew ? newId() : event.id;
     try {
       var data = event.toRow();
+      // Hikâye başlığı ve açıklaması cihazda şifrelenir.
+      data['title'] = await _sifre.sifrele(event.title);
+      if (event.description.isNotEmpty) data['description'] = await _sifre.sifrele(event.description);
       String? oldPath;
       if (photo != null) {
         oldPath = event.photoPath;

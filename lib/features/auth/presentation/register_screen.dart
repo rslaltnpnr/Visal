@@ -66,6 +66,36 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
+  /// Beta davet kodu hakkında kısa bilgi.
+  void _betaBilgi(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Beta davet kodu', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Text(
+                'Visal şu an kapalı beta aşamasında. Kodun olmadan hesap açılamaz.\n\n'
+                '· Her kod bir çift içindir: sen ve partnerin aynı kodu kullanıp iki hesap açabilirsiniz.\n'
+                '· Kod, uygulamayı geliştiren kişiden (admin@rslaltnpnr.com.tr) ya da seni davet eden çiftten gelir.\n'
+                '· Kurulum: APK dosyasını indirip kurun, ardından kodu ve e-postanla kayıt olun.\n'
+                '· Sorun ya da öneri için: Visal sayfasındaki beta formu veya admin@rslaltnpnr.com.tr.',
+                style: Theme.of(ctx).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
@@ -101,7 +131,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   textCapitalization: TextCapitalization.characters,
                   textInputAction: TextInputAction.next,
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Beta davet kodunu gir' : null,
-                  decoration: const InputDecoration(labelText: 'Beta davet kodu', hintText: 'BETA-XXXX-XXXX'),
+                  decoration: InputDecoration(
+                    labelText: 'Beta davet kodu',
+                    hintText: 'BETA-XXXX-XXXX',
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.help_outline_rounded),
+                      tooltip: 'Beta davet kodu nedir?',
+                      onPressed: () => _betaBilgi(context),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 14),
                 PasswordField(

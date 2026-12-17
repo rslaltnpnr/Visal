@@ -73,7 +73,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
           setState(() => _playing = s.playing && s.processingState != ProcessingState.completed);
         }));
       try {
-        final adres = await ref.read(mediaServiceProvider).resolveUrl(widget.url);
+        final adres = await ref.read(mediaServiceProvider).cozulmusDosya(widget.url);
         adres.startsWith('/') ? await p.setFilePath(adres) : await p.setUrl(adres);
       } catch (_) {}
       if (mounted) setState(() => _loading = false);

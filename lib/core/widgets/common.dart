@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../security/e2ee_keys.dart';
 import '../services/media_service.dart';
 import '../utils/failure.dart';
+import 'sifreli_gorsel.dart';
 
 /// Hafif gölgeli premium kart.
 class VisalCard extends StatelessWidget {
@@ -159,6 +161,24 @@ class NetImage extends ConsumerWidget {
     final cozulmus = isR2Ref(hedef) ? ref.watch(mediaUrlProvider(hedef)) : AsyncValue<String>.data(hedef);
     return cozulmus.when(
       data: (adres) {
+        // Uçtan uca şifreli görsel: indir, cihazda çöz, göster.
+        if (isE2eRef(hedef)) {
+          final anahtar = ref.watch(ciftAnahtariProvider).value;
+          if (anahtar == null) return placeholder;
+          return Image(
+            image: SifreliGorsel(adres, anahtar),
+            fit: fit,
+            width: width,
+            height: height,
+            errorBuilder: (_, _, _) => Container(
+              width: width,
+              height: height,
+              color: placeholder.color,
+              alignment: Alignment.center,
+              child: Icon(Icons.image_not_supported_outlined, color: context.palette.muted),
+            ),
+          );
+        }
         final minik = thumbUrl;
         final minikCozulmus = (minik != null && isR2Ref(minik)) ? ref.watch(mediaUrlProvider(minik)).value : minik;
         return CachedNetworkImage(

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:fc_native_video_thumbnail/fc_native_video_thumbnail.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,8 @@ import 'package:uuid/uuid.dart';
 import 'package:video_player/video_player.dart';
 
 import '../utils/failure.dart';
+import '../security/e2ee_service.dart';
+import '../security/e2ee_keys.dart';
 import 'supabase_providers.dart';
 
 enum MediaKind { image, video, audio, file }
@@ -97,7 +100,11 @@ class UploadedMedia {
 
 final mediaServiceProvider = Provider<MediaService>((ref) {
   final supabase = ref.watch(supabaseProvider);
-  return MediaService(supabase.storage, R2Signer(supabase));
+  return MediaService(
+    supabase.storage,
+    R2Signer(supabase),
+    anahtar: () => ref.read(ciftAnahtariProvider.future),
+  );
 });
 
 /// R2 referansını (visal-r2://...) oynatılabilir imzalı URL'ye çevirir.
@@ -106,12 +113,23 @@ final mediaUrlProvider = FutureProvider.autoDispose.family<String, String>((ref,
   return ref.watch(mediaServiceProvider).resolveUrl(raw);
 });
 
+/// Şifreli medyayı çözüp yerel dosya yolunu verir (video/ses oynatıcıları için).
+final mediaFileProvider = FutureProvider.autoDispose.family<String, String>((ref, raw) async {
+  return ref.watch(mediaServiceProvider).cozulmusDosya(raw);
+});
+
 // ---------- R2 yardımcıları ----------
 
 /// R2 anahtarını saklayan referans biçimi: `visal-r2://r2/<anahtar>`
 const r2Sema = 'visal-r2';
 
-bool isR2Ref(String? deger) => deger != null && deger.startsWith('$r2Sema://');
+/// Uçtan uca şifrelenmiş medya referansı: `visal-e2e://r2/<anahtar>`
+const e2eSema = 'visal-e2e';
+
+bool isR2Ref(String? deger) =>
+    deger != null && (deger.startsWith('$r2Sema://') || deger.startsWith('$e2eSema://'));
+
+bool isE2eRef(String? deger) => deger != null && deger.startsWith('$e2eSema://');
 
 String r2Key(String ref) => Uri.parse(ref).path.substring(1);
 
@@ -178,10 +196,16 @@ class R2Signer {
 /// ve kayda yazılır; kapsül dosyaları ise yalnızca yol olarak saklanır ve
 /// açılma zamanında imzalanır.
 class MediaService {
-  MediaService(this._storage, this._r2);
+  MediaService(this._storage, this._r2, {E2eeService? e2ee, Future<SecretKey?> Function()? anahtar})
+      : _e2ee = e2ee ?? E2eeService(),
+        _anahtar = anahtar;
 
   final SupabaseStorageClient _storage;
   final R2Signer _r2;
+  final E2eeService _e2ee;
+
+  /// Çift anahtarını verir; anahtar yoksa null döner (o zaman şifreleme yapılmaz).
+  final Future<SecretKey?> Function()? _anahtar;
 
   static const mediaBucket = 'media';
   static const avatarBucket = 'avatars';
@@ -408,9 +432,13 @@ class MediaService {
     onProgress?.call(0.05);
     final key = _r2Key(bucket, path);
     try {
-      await _r2.yukle(key: key, bytes: data, contentType: contentType, onProgress: onProgress);
+      // Çift anahtarı varsa içerik cihazda şifrelenir; sunucu okuyamaz.
+      final anahtar = await _anahtar?.call();
+      final govde = anahtar != null ? await _e2ee.baytSifrele(data, anahtar) : data;
+      final sema = anahtar != null ? e2eSema : r2Sema;
+      await _r2.yukle(key: key, bytes: govde, contentType: contentType, onProgress: onProgress);
       onProgress?.call(1);
-      return '$r2Sema://r2/$key';
+      return '$sema://r2/$key';
     } catch (_) {
       // R2'ye ulaşılamazsa Supabase Storage'a düş - uygulama çalışmaya devam etsin.
       await _storage.from(bucket).uploadBinary(path, data, fileOptions: _options(contentType));
@@ -429,15 +457,37 @@ class MediaService {
     onProgress?.call(0.05);
     final key = _r2Key(bucket, path);
     try {
-      final bytes = await file.readAsBytes();
-      await _r2.yukle(key: key, bytes: bytes, contentType: contentType, onProgress: onProgress);
+      final ham = await file.readAsBytes();
+      final anahtar = await _anahtar?.call();
+      final govde = anahtar != null ? await _e2ee.baytSifrele(ham, anahtar) : ham;
+      final sema = anahtar != null ? e2eSema : r2Sema;
+      await _r2.yukle(key: key, bytes: govde, contentType: contentType, onProgress: onProgress);
       onProgress?.call(1);
-      return '$r2Sema://r2/$key';
+      return '$sema://r2/$key';
     } catch (_) {
       await _storage.from(bucket).upload(path, file, fileOptions: _options(contentType));
       onProgress?.call(1);
       return _storage.from(bucket).createSignedUrl(path, _longLived);
     }
+  }
+
+  /// Şifreli medyayı indirip cihazda çözerek geçici dosyaya yazar.
+  /// Video/ses oynatıcıları yerel dosya ister. Şifreli değilse imzalı URL döner.
+  Future<String> cozulmusDosya(String ref) async {
+    if (!isE2eRef(ref)) return resolveUrl(ref);
+    final anahtar = await _anahtar?.call();
+    if (anahtar == null) throw const AppFailure('Şifreleme anahtarı bulunamadı.');
+    final url = await _r2.presign(action: 'get', key: r2Key(ref), ttl: 600);
+    final yanit = await http.get(url);
+    if (yanit.statusCode != 200) throw AppFailure('Medya indirilemedi (${yanit.statusCode}).');
+    final acik = await _e2ee.baytCoz(yanit.bodyBytes, anahtar);
+    final klasor = await getTemporaryDirectory();
+    final dosya = File(p.join(
+      klasor.path,
+      'e2e_${DateTime.now().microsecondsSinceEpoch}${p.extension(r2Key(ref))}',
+    ));
+    await dosya.writeAsBytes(acik, flush: true);
+    return dosya.path;
   }
 
   /// Yalnızca yol saklanan içerikler (kapsüller) için: indirme URL'si
@@ -460,18 +510,34 @@ class MediaService {
       }
       final path = '$folder/${_uuid.v4()}${data != null ? '.jpg' : ext}';
       onProgress?.call(0.05);
+      // Çift anahtarı varsa kapsül içeriği de cihazda şifrelenir.
+      final anahtar = await _anahtar?.call();
       if (data != null) {
-        await _storage.from(mediaBucket).uploadBinary(path, data, fileOptions: _options('image/jpeg'));
+        final govde = anahtar != null ? await _e2ee.baytSifrele(data, anahtar) : data;
+        await _storage.from(mediaBucket).uploadBinary(path, govde, fileOptions: _options('image/jpeg'));
       } else {
-        await _storage
-            .from(mediaBucket)
-            .upload(path, File(media.path), fileOptions: _options(_mimeFor(ext, media.kind)));
+        var bayt = await File(media.path).readAsBytes();
+        if (anahtar != null) bayt = await _e2ee.baytSifrele(bayt, anahtar);
+        await _storage.from(mediaBucket).uploadBinary(path, bayt, fileOptions: _options(_mimeFor(ext, media.kind)));
       }
       onProgress?.call(1);
       return path;
     } catch (e) {
       throw AppFailure.from(e);
     }
+  }
+
+  /// Verilen URL'den medyayı indirir, çift anahtarı varsa cihazda çözer ve
+  /// geçici dosya yolu verir (kapsül medyası gibi imzalı URL ile gelen içerik).
+  Future<String> cozulmusDosyaFromUrl(String url, {String uzanti = ''}) async {
+    final yanit = await http.get(Uri.parse(url));
+    if (yanit.statusCode != 200) throw AppFailure('Medya indirilemedi (${yanit.statusCode}).');
+    final anahtar = await _anahtar?.call();
+    final bayt = anahtar == null ? yanit.bodyBytes : await _e2ee.baytCoz(yanit.bodyBytes, anahtar);
+    final klasor = await getTemporaryDirectory();
+    final dosya = File(p.join(klasor.path, 'medya_${DateTime.now().microsecondsSinceEpoch}$uzanti'));
+    await dosya.writeAsBytes(bayt, flush: true);
+    return dosya.path;
   }
 
   /// Kısa ömürlü imzalı bağlantı (erişim kuralları o an kontrol edilir).
