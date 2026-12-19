@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../../profile/data/profile_repository.dart';
 
@@ -59,7 +60,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final me = ref.watch(currentUserProvider).value;
     final isPasswordUser = ref.watch(supabaseProvider).auth.currentUser?.identities?.any((i) => i.provider == 'email') ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Hesap')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).accountLabel)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -69,13 +70,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 ListTile(
                   leading: const SoftIcon(Icons.alternate_email_rounded, size: 36),
-                  title: const Text('E-posta'),
+                  title: Text(AppLocalizations.of(context).email),
                   subtitle: Text(me?.email ?? ''),
                 ),
                 if (isPasswordUser)
                   ListTile(
                     leading: const SoftIcon(Icons.key_rounded, size: 36),
-                    title: const Text('Şifreyi değiştir'),
+                    title: Text(AppLocalizations.of(context).changePassword),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => showModalBottomSheet<void>(
                       context: context,
@@ -93,8 +94,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 ListTile(
                   leading: const SoftIcon(Icons.download_rounded, size: 36),
-                  title: const Text('Verileri indir'),
-                  subtitle: const Text('Profilin, mesajlar, anılar ve planların JSON kopyası'),
+                  title: Text(AppLocalizations.of(context).downloadData),
+                  subtitle: Text(AppLocalizations.of(context).downloadDataSub),
                   trailing: _exporting
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.chevron_right_rounded),
@@ -102,8 +103,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ),
                 ListTile(
                   leading: const SoftIcon(Icons.delete_forever_outlined, size: 36, color: AppColors.error),
-                  title: const Text('Hesabı sil', style: TextStyle(color: AppColors.error)),
-                  subtitle: const Text('Hesabın ve ortak alanınız kalıcı olarak silinir'),
+                  title: Text(AppLocalizations.of(context).deleteAccount, style: const TextStyle(color: AppColors.error)),
+                  subtitle: Text(AppLocalizations.of(context).deleteAccountSub),
                   trailing: _deleting
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                       : null,
@@ -136,30 +137,32 @@ class _DeleteDialogState extends State<_DeleteDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ok = _c.text.trim().toUpperCase() == 'SİL' || _c.text.trim().toUpperCase() == 'SIL';
+    final ok = _c.text.trim().toUpperCase() == 'SİL' ||
+        _c.text.trim().toUpperCase() == 'SIL' ||
+        _c.text.trim().toUpperCase() == 'DELETE';
     return AlertDialog(
-      title: const Text('Hesabın kalıcı olarak silinsin mi?'),
+      title: Text(AppLocalizations.of(context).deleteConfirmTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Bu işlem geri alınamaz. Hesabın, eşleşmen ve ortak alanınızdaki tüm mesaj, anı, plan ve dosyalar silinir.',
+            AppLocalizations.of(context).deleteConfirmBody,
             style: context.text.bodyMedium,
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _c,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(hintText: 'Onaylamak için SİL yaz'),
+            decoration: InputDecoration(hintText: AppLocalizations.of(context).deleteConfirmHint),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context).cancel)),
         TextButton(
           onPressed: ok ? () => Navigator.pop(context, true) : null,
-          child: const Text('Hesabı sil', style: TextStyle(color: AppColors.error)),
+          child: Text(AppLocalizations.of(context).deleteAccount, style: const TextStyle(color: AppColors.error)),
         ),
       ],
     );
@@ -193,7 +196,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
       await ref.read(profileRepositoryProvider).changePassword(_current.text, _next.text);
       if (mounted) {
         Navigator.pop(context);
-        context.showSnack('Şifren güncellendi');
+        context.showSnack(AppLocalizations.of(context).passwordUpdated);
       }
     } catch (e) {
       if (mounted) context.showError(e);
@@ -204,18 +207,18 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
 
   @override
   Widget build(BuildContext context) => SheetScaffold(
-        title: 'Şifreyi değiştir',
+        title: AppLocalizations.of(context).changePassword,
         child: Form(
           key: _form,
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             children: [
-              PasswordField(controller: _current, label: 'Mevcut şifre', textInputAction: TextInputAction.next),
+              PasswordField(controller: _current, label: AppLocalizations.of(context).currentPassword, textInputAction: TextInputAction.next),
               const SizedBox(height: 12),
-              PasswordField(controller: _next, label: 'Yeni şifre', validator: Validators.password),
+              PasswordField(controller: _next, label: AppLocalizations.of(context).newPassword, validator: Validators.password),
               const SizedBox(height: 20),
-              PrimaryButton(label: 'Güncelle', onPressed: _save, loading: _saving),
+              PrimaryButton(label: AppLocalizations.of(context).updateButton, onPressed: _save, loading: _saving),
             ],
           ),
         ),

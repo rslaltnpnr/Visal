@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/pairing_repository.dart';
 import '../domain/pair_request.dart';
 import 'pairing_screen.dart';
@@ -64,20 +65,21 @@ class _InviteScreenState extends ConsumerState<InviteScreen> with IncomingReques
   void _share() {
     final code = _invite!.code;
     final name = ref.read(currentUserProvider).value?.firstName ?? '';
+    final l = AppLocalizations.of(context);
     SharePlus.instance.share(ShareParams(
-      subject: 'VISAL davet kodu',
-      text: '$name seni VISAL\'a davet ediyor. İkinize ait bir dünya için '
-          'uygulamada "Partnerimin Kodunu Gir" bölümüne bu kodu yaz: $code',
+      subject: l.inviteShareSubject,
+      text: l.inviteShareText(name, code),
     ));
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     listenIncoming();
     final invite = _invite;
     final remaining = invite?.expiresAt.difference(DateTime.now());
     return Scaffold(
-      appBar: AppBar(title: const Text('Davet Kodu')),
+      appBar: AppBar(title: Text(l.inviteTitle)),
       body: SafeArea(
         child: _loading
             ? const LoadingView()
@@ -87,7 +89,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> with IncomingReques
                     padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                     children: [
                       Text(
-                        'Bu kodu partnerinle paylaş. Kodunu girdiğinde onayına bir istek gelecek.',
+                        l.inviteBody,
                         style: context.text.bodyMedium?.copyWith(color: context.palette.textSecondary),
                       ),
                       const SizedBox(height: 28),

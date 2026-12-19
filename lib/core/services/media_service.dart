@@ -147,7 +147,7 @@ class R2Signer {
     );
     final veri = yanit.data;
     if (yanit.status >= 400 || veri is! Map || veri['url'] == null) {
-      throw const AppFailure('Medya izni alınamadı.');
+      throw const AppFailure('Medya izni alınamadı.', code: 'medya_izni');
     }
     return Uri.parse(veri['url'] as String);
   }
@@ -174,7 +174,7 @@ class R2Signer {
     final yanit = await yanitGelecek;
     istemci.close();
     if (yanit.statusCode >= 300) {
-      throw AppFailure('Yükleme başarısız (${yanit.statusCode}).');
+      throw AppFailure('Yükleme başarısız (${yanit.statusCode}).', code: 'dosya_yukleme');
     }
   }
 
@@ -196,9 +196,7 @@ class R2Signer {
 /// ve kayda yazılır; kapsül dosyaları ise yalnızca yol olarak saklanır ve
 /// açılma zamanında imzalanır.
 class MediaService {
-  MediaService(this._storage, this._r2, {E2eeService? e2ee, Future<SecretKey?> Function()? anahtar})
-      : _e2ee = e2ee ?? E2eeService(),
-        _anahtar = anahtar;
+  MediaService(this._storage, this._r2, {E2eeService? e2ee, this._anahtar}) : _e2ee = e2ee ?? E2eeService();
 
   final SupabaseStorageClient _storage;
   final R2Signer _r2;
@@ -265,7 +263,7 @@ class MediaService {
     if (f == null || path == null) return null;
     final size = await File(path).length();
     if (size > maxFileBytes) {
-      throw const AppFailure('Dosya 50 MB\'dan büyük olamaz.');
+      throw const AppFailure('Dosya 50 MB\'dan büyük olamaz.', code: 'dosya_buyuk');
     }
     return PickedMedia(path: path, kind: MediaKind.file, name: f.name);
   }
@@ -350,7 +348,7 @@ class MediaService {
     final file = File(media.path);
     final size = await file.length();
     if (size > maxVideoBytes) {
-      throw const AppFailure('Video 100 MB\'dan büyük olamaz.');
+      throw const AppFailure('Video 100 MB\'dan büyük olamaz.', code: 'dosya_buyuk');
     }
     final id = _uuid.v4();
     final ext = p.extension(media.path).toLowerCase();
@@ -476,10 +474,10 @@ class MediaService {
   Future<String> cozulmusDosya(String ref) async {
     if (!isE2eRef(ref)) return resolveUrl(ref);
     final anahtar = await _anahtar?.call();
-    if (anahtar == null) throw const AppFailure('Şifreleme anahtarı bulunamadı.');
+    if (anahtar == null) throw const AppFailure('Şifreleme anahtarı bulunamadı.', code: 'anahtar_yok');
     final url = await _r2.presign(action: 'get', key: r2Key(ref), ttl: 600);
     final yanit = await http.get(url);
-    if (yanit.statusCode != 200) throw AppFailure('Medya indirilemedi (${yanit.statusCode}).');
+    if (yanit.statusCode != 200) throw AppFailure('Medya indirilemedi (${yanit.statusCode}).', code: 'indirme');
     final acik = await _e2ee.baytCoz(yanit.bodyBytes, anahtar);
     final klasor = await getTemporaryDirectory();
     final dosya = File(p.join(
@@ -531,7 +529,7 @@ class MediaService {
   /// geçici dosya yolu verir (kapsül medyası gibi imzalı URL ile gelen içerik).
   Future<String> cozulmusDosyaFromUrl(String url, {String uzanti = ''}) async {
     final yanit = await http.get(Uri.parse(url));
-    if (yanit.statusCode != 200) throw AppFailure('Medya indirilemedi (${yanit.statusCode}).');
+    if (yanit.statusCode != 200) throw AppFailure('Medya indirilemedi (${yanit.statusCode}).', code: 'indirme');
     final anahtar = await _anahtar?.call();
     final bayt = anahtar == null ? yanit.bodyBytes : await _e2ee.baytCoz(yanit.bodyBytes, anahtar);
     final klasor = await getTemporaryDirectory();

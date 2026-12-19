@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/gen/app_localizations.dart';
 
 class ScanCodeScreen extends StatefulWidget {
   const ScanCodeScreen({super.key});
@@ -45,7 +46,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
-        title: const Text('QR Kodu Tara', style: TextStyle(color: Colors.white)),
+        title: Text(AppLocalizations.of(context).scanTitle, style: const TextStyle(color: Colors.white)),
       ),
       extendBodyBehindAppBar: true,
       body: Stack(
@@ -67,7 +68,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
             right: 24,
             bottom: 60,
             child: Text(
-              'Partnerinin ekranındaki VISAL QR kodunu çerçeveye hizala.',
+              AppLocalizations.of(context).scanHint,
               textAlign: TextAlign.center,
               style: context.text.bodyMedium?.copyWith(color: Colors.white),
             ),

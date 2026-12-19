@@ -3,9 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../domain/message.dart';
 
-enum MessageAction { reply, copy, edit, pin, unpin, deleteForMe, deleteForAll }
+enum MessageAction { reply, copy, edit, pin, unpin, deleteForMe, deleteForAll, aniyaEkle }
 
 class MessageActionResult {
   const MessageActionResult({this.action, this.reaction, this.removeReaction = false});
@@ -27,6 +28,7 @@ Future<MessageActionResult?> showMessageActions(
       message.type == MessageType.text &&
       !message.deletedForAll &&
       DateTime.now().difference(message.createdAt) < const Duration(hours: 24);
+  final l = AppLocalizations.of(context);
   return showModalBottomSheet<MessageActionResult>(
     context: context,
     builder: (ctx) {
@@ -76,17 +78,19 @@ Future<MessageActionResult?> showMessageActions(
                   ),
                 ),
               ),
-            if (!message.deletedForAll) tile(Icons.reply_rounded, 'Yanıtla', MessageAction.reply),
+            if (!message.deletedForAll) tile(Icons.reply_rounded, l.reply, MessageAction.reply),
             if ((message.text?.isNotEmpty ?? false) && !message.deletedForAll)
-              tile(Icons.copy_rounded, 'Kopyala', MessageAction.copy),
-            if (canEdit) tile(Icons.edit_outlined, 'Düzenle', MessageAction.edit),
+              tile(Icons.copy_rounded, l.copy, MessageAction.copy),
+            if (canEdit) tile(Icons.edit_outlined, l.edit, MessageAction.edit),
+            if (message.media != null && !message.deletedForAll)
+              tile(Icons.photo_album_outlined, l.addToMemoryTitle, MessageAction.aniyaEkle),
             if (!message.deletedForAll)
               message.pinned
-                  ? tile(Icons.push_pin_outlined, 'Sabitlemeyi kaldır', MessageAction.unpin)
-                  : tile(Icons.push_pin_outlined, 'Sabitle', MessageAction.pin),
-            tile(Icons.delete_outline_rounded, 'Benden sil', MessageAction.deleteForMe, danger: true),
+                  ? tile(Icons.push_pin_outlined, l.unpin, MessageAction.unpin)
+                  : tile(Icons.push_pin_outlined, l.pin, MessageAction.pin),
+            tile(Icons.delete_outline_rounded, l.deleteForMe, MessageAction.deleteForMe, danger: true),
             if (isMine && !message.deletedForAll)
-              tile(Icons.delete_forever_outlined, 'Herkesten sil', MessageAction.deleteForAll, danger: true),
+              tile(Icons.delete_forever_outlined, l.deleteForAll, MessageAction.deleteForAll, danger: true),
             const SizedBox(height: 8),
           ],
         ),

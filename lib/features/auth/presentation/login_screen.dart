@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/auth_repository.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -45,9 +46,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return AuthScaffold(
-      title: 'Tekrar hoş geldin',
-      subtitle: 'İkinize ait dünyaya giriş yapın.',
+      title: l.loginTitle,
+      subtitle: l.loginSubtitle,
       showBack: context.canPop(),
       children: [
         AutofillGroup(
@@ -61,11 +63,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
                   validator: Validators.email,
-                  decoration: const InputDecoration(labelText: 'E-posta'),
+                  decoration: InputDecoration(labelText: l.email),
                 ),
                 const SizedBox(height: 14),
                 PasswordField(
                   controller: _password,
+                  label: l.password,
                   validator: (v) => (v?.isEmpty ?? true) ? 'Şifre gerekli' : null,
                   onSubmitted: (_) => _submit(),
                 ),
@@ -77,11 +80,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => context.push(Routes.forgot),
-            child: const Text('Şifremi unuttum'),
+            child: Text(l.forgotPassword),
           ),
         ),
         const SizedBox(height: 12),
-        PrimaryButton(label: 'Giriş Yap', onPressed: _submit, loading: _loading),
+        PrimaryButton(label: l.signIn, onPressed: _submit, loading: _loading),
         if (AuthRepository.anySocialSignIn) ...[
           const OrDivider(),
           const SocialAuthButtons(),
@@ -90,10 +93,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Hesabın yok mu?', style: context.text.bodyMedium),
+            Text(l.noAccount, style: context.text.bodyMedium),
             TextButton(
               onPressed: () => context.pushReplacement(Routes.register),
-              child: const Text('Hesap oluştur'),
+              child: Text(l.createAccount),
             ),
           ],
         ),

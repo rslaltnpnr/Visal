@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/widgets/media_viewer.dart';
 import '../data/memories_repository.dart';
 
@@ -28,9 +29,9 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
 
   Future<void> _delete() async {
     final ok = await context.confirm(
-      title: 'Anı silinsin mi?',
-      message: 'Bu anı ve içindeki tüm fotoğraf/videolar ikiniz için de kalıcı olarak silinir.',
-      confirmLabel: 'Sil',
+      title: AppLocalizations.of(context).deleteMemoryTitle,
+      message: AppLocalizations.of(context).deleteMemoryBody,
+      confirmLabel: AppLocalizations.of(context).delete,
       destructive: true,
     );
     if (!ok) return;
@@ -53,7 +54,7 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
         if (m == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const EmptyState(icon: Icons.photo_outlined, title: 'Anı bulunamadı'),
+            body: EmptyState(icon: Icons.photo_outlined, title: AppLocalizations.of(context).memoryNotFound),
           );
         }
         final size = MediaQuery.sizeOf(context);
@@ -172,7 +173,9 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                           if (m.location?.isNotEmpty ?? false) _Info(icon: Icons.place_outlined, text: m.location!),
                           _Info(
                             icon: Icons.person_outline_rounded,
-                            text: m.createdBy == uid ? 'Sen ekledin' : '$partnerName ekledi',
+                            text: m.createdBy == uid
+            ? AppLocalizations.of(context).addedByMe
+            : AppLocalizations.of(context).addedByPartner(partnerName),
                           ),
                         ],
                       ),
@@ -181,8 +184,8 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                         Wrap(
                           spacing: 8,
                           children: [
-                            if (m.isSpecial) const Chip(label: Text('✨ Özel gün')),
-                            if (m.isTravel) const Chip(label: Text('✈️ Seyahat')),
+                            if (m.isSpecial) Chip(label: Text(AppLocalizations.of(context).specialChip)),
+                            if (m.isTravel) Chip(label: Text(AppLocalizations.of(context).travelChip)),
                           ],
                         ),
                       ],
@@ -201,7 +204,7 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Bu anının şarkısını dinle',
+                                  AppLocalizations.of(context).listenSong,
                                   style: context.text.titleSmall?.copyWith(color: Colors.white),
                                 ),
                               ),

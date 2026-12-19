@@ -9,6 +9,7 @@ import '../../../core/utils/date_x.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/widgets/pickers.dart';
 import '../data/memories_repository.dart';
 import '../domain/memory.dart';
@@ -22,13 +23,13 @@ class StoryScreen extends ConsumerWidget {
     final story = ref.watch(storyProvider);
     final couple = ref.watch(coupleProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Bizim Hikâyemiz')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).ourStory)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, null),
         backgroundColor: context.isDark ? AppColors.rose : AppColors.midnight,
         foregroundColor: context.isDark ? AppColors.midnight : AppColors.ivory,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('An ekle'),
+        label: Text(AppLocalizations.of(context).addToStory),
       ),
       body: AsyncView(
         value: story,
@@ -37,8 +38,8 @@ class StoryScreen extends ConsumerWidget {
             return EmptyState(
               icon: Icons.auto_stories_outlined,
               emoji: '📖',
-              title: 'Hikâyenizi yazmaya başlayın',
-              message: 'İlk mesajınız, ilk buluşmanız, ilk tatiliniz… Dönüm noktalarınızı ekleyin.',
+              title: AppLocalizations.of(context).storyEmptyTitle,
+              message: AppLocalizations.of(context).storyEmptyBody,
               action: Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -63,8 +64,11 @@ class StoryScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 24),
                   child: Text(
                     since == null
-                        ? 'Birlikte yazdığınız hikâye.'
-                        : '${since.dMMMMy} tarihinden bu yana ${formatThousands(daysTogether(since))} gün.',
+                        ? AppLocalizations.of(context).storyTogether
+                        : AppLocalizations.of(context).storySince(
+                            since.dMMMMy,
+                            formatThousands(daysTogether(since)),
+                          ),
                     style: context.text.bodyMedium?.copyWith(color: context.palette.textSecondary),
                   ),
                 );
@@ -201,12 +205,12 @@ class _StoryEditorState extends ConsumerState<_StoryEditor> {
   @override
   Widget build(BuildContext context) {
     return SheetScaffold(
-      title: widget.event == null ? 'Hikâyeye ekle' : 'Anı düzenle',
+      title: widget.event == null ? AppLocalizations.of(context).addToStoryTitle : AppLocalizations.of(context).editMoment,
       trailing: widget.event == null
           ? null
           : IconButton(
               onPressed: () async {
-                final ok = await context.confirm(title: 'Silinsin mi?', confirmLabel: 'Sil', destructive: true);
+                final ok = await context.confirm(title: AppLocalizations.of(context).deleteConfirm, confirmLabel: AppLocalizations.of(context).delete, destructive: true);
                 if (!ok) return;
                 await ref.read(memoriesRepositoryProvider).deleteStory(widget.event!.id);
                 if (context.mounted) Navigator.pop(context);
@@ -239,12 +243,12 @@ class _StoryEditorState extends ConsumerState<_StoryEditor> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _title,
-              validator: (v) => Validators.required(v, 'Başlık'),
-              decoration: const InputDecoration(labelText: 'Başlık'),
+              validator: (v) => Validators.required(v, AppLocalizations.of(context).titleField),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).titleField),
             ),
             const SizedBox(height: 12),
             PickerField(
-              label: 'Tarih',
+              label: AppLocalizations.of(context).dateLabel,
               value: _date.dMMMMy,
               onTap: () async {
                 final d = await pickDate(context, initial: _date, last: DateTime.now().add(const Duration(days: 3650)));
@@ -256,7 +260,7 @@ class _StoryEditorState extends ConsumerState<_StoryEditor> {
               controller: _desc,
               minLines: 2,
               maxLines: 5,
-              decoration: const InputDecoration(labelText: 'Not'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).noteLabel),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -265,10 +269,10 @@ class _StoryEditorState extends ConsumerState<_StoryEditor> {
                 if (p != null) setState(() => _photo = p);
               },
               icon: const Icon(Icons.photo_outlined),
-              label: Text(_photo != null ? 'Fotoğraf seçildi' : 'Fotoğraf ekle'),
+              label: Text(_photo != null ? AppLocalizations.of(context).photoSelected : AppLocalizations.of(context).addPhoto),
             ),
             const SizedBox(height: 16),
-            PrimaryButton(label: 'Kaydet', onPressed: _save, loading: _saving),
+            PrimaryButton(label: AppLocalizations.of(context).save, onPressed: _save, loading: _saving),
           ],
         ),
       ),

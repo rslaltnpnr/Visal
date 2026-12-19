@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/widgets/pickers.dart';
 import '../data/memories_repository.dart';
 import '../domain/memory.dart';
@@ -80,7 +81,7 @@ class _MemoryEditorScreenState extends ConsumerState<MemoryEditorScreen> {
     if (!_form.currentState!.validate()) return;
     final music = _music.text.trim();
     if (music.isNotEmpty && !(Uri.tryParse(music)?.hasScheme ?? false)) {
-      context.showSnack('Şarkı bağlantısı geçerli bir URL olmalı');
+      context.showSnack(AppLocalizations.of(context).invalidSongUrl);
       return;
     }
     setState(() {
@@ -127,7 +128,9 @@ class _MemoryEditorScreenState extends ConsumerState<MemoryEditorScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isNew ? 'Yeni Anı' : 'Anıyı Düzenle')),
+      appBar: AppBar(
+        title: Text(_isNew ? AppLocalizations.of(context).newMemory : AppLocalizations.of(context).editMemory),
+      ),
       body: Form(
         key: _form,
         child: ListView(
@@ -167,8 +170,8 @@ class _MemoryEditorScreenState extends ConsumerState<MemoryEditorScreen> {
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
               maxLength: 80,
-              validator: (v) => Validators.required(v, 'Başlık'),
-              decoration: const InputDecoration(labelText: 'Başlık', counterText: ''),
+              validator: (v) => Validators.required(v, AppLocalizations.of(context).titleField),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).titleField, counterText: ''),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -177,11 +180,11 @@ class _MemoryEditorScreenState extends ConsumerState<MemoryEditorScreen> {
               minLines: 3,
               maxLines: 8,
               maxLength: 2000,
-              decoration: const InputDecoration(labelText: 'Açıklama', alignLabelWithHint: true),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).descriptionField, alignLabelWithHint: true),
             ),
             const SizedBox(height: 12),
             PickerField(
-              label: 'Tarih',
+              label: AppLocalizations.of(context).dateLabel,
               value: formatDateOrNull(_date),
               onTap: () async {
                 final d = await pickDate(context, initial: _date, last: DateTime.now().add(const Duration(days: 1)));
@@ -192,19 +195,19 @@ class _MemoryEditorScreenState extends ConsumerState<MemoryEditorScreen> {
             TextFormField(
               controller: _location,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Konum', prefixIcon: Icon(Icons.place_outlined, size: 20)),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).locationField, prefixIcon: Icon(Icons.place_outlined, size: 20)),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _music,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Şarkı bağlantısı (Spotify, YouTube…)',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).songUrlField,
                 prefixIcon: Icon(Icons.music_note_rounded, size: 20),
               ),
             ),
             const SizedBox(height: 20),
-            Text('Emoji', style: context.text.titleSmall),
+            Text(AppLocalizations.of(context).emojiLabel, style: context.text.titleSmall),
             const SizedBox(height: 10),
             EmojiChoice(value: _emoji, onChanged: (e) => setState(() => _emoji = e)),
             const SizedBox(height: 16),
@@ -212,23 +215,27 @@ class _MemoryEditorScreenState extends ConsumerState<MemoryEditorScreen> {
               contentPadding: EdgeInsets.zero,
               value: _special,
               onChanged: (v) => setState(() => _special = v),
-              title: const Text('Özel gün'),
-              subtitle: const Text('“Özel Günler” filtresinde görünür'),
+              title: Text(AppLocalizations.of(context).specialSwitch),
+              subtitle: Text(AppLocalizations.of(context).specialSwitchSub),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _travel,
               onChanged: (v) => setState(() => _travel = v),
-              title: const Text('Seyahat'),
+              title: Text(AppLocalizations.of(context).travelSwitch),
             ),
             const SizedBox(height: 16),
             if (_saving && _new.isNotEmpty) ...[
               LinearProgressIndicator(value: _progress, minHeight: 4, borderRadius: BorderRadius.circular(4)),
               const SizedBox(height: 8),
-              Text('Yükleniyor… %${(_progress * 100).round()}', style: context.text.bodySmall),
+              Text(AppLocalizations.of(context).uploading((_progress * 100).round()), style: context.text.bodySmall),
               const SizedBox(height: 12),
             ],
-            PrimaryButton(label: _isNew ? 'Anıyı Kaydet' : 'Değişiklikleri Kaydet', onPressed: _save, loading: _saving),
+            PrimaryButton(
+              label: _isNew ? AppLocalizations.of(context).saveMemory : AppLocalizations.of(context).saveChanges,
+              onPressed: _save,
+              loading: _saving,
+            ),
           ],
         ),
       ),
@@ -254,12 +261,12 @@ class _AddTile extends StatelessWidget {
               color: context.palette.softAccent,
               border: Border.all(color: AppColors.mauve.withValues(alpha: 0.4)),
             ),
-            child: const Column(
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.add_photo_alternate_outlined, color: AppColors.mauve),
-                SizedBox(height: 6),
-                Text('Fotoğraf / Video', textAlign: TextAlign.center, style: TextStyle(fontSize: 11)),
+                const Icon(Icons.add_photo_alternate_outlined, color: AppColors.mauve),
+                const SizedBox(height: 6),
+                Text(AppLocalizations.of(context).photoVideo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
               ],
             ),
           ),

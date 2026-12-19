@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../domain/message.dart';
+import 'love_labels.dart';
 
 /// ❤️ Seni seviyorum · 🥺 Özledim · 🏠 Eve geliyorum ...
 class QuickLoveBar extends StatelessWidget {
@@ -37,7 +39,7 @@ class QuickLoveBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Center(
                   child: Text(
-                    kind.text,
+                    '${kind.emoji} ${loveLabel(AppLocalizations.of(context), kind)}',
                     style: context.text.labelMedium?.copyWith(color: context.palette.textPrimary),
                   ),
                 ),

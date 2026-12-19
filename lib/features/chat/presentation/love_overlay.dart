@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/chat_repository.dart';
+import 'widgets/love_labels.dart';
 import '../domain/message.dart';
 
 final _latestLoveProvider = StreamProvider<Message?>((ref) {
@@ -93,8 +95,8 @@ class _LoveBurstState extends State<_LoveBurst> with SingleTickerProviderStateMi
   Widget build(BuildContext context) {
     final kind = widget.message.loveKind ?? LoveKind.love;
     final title = kind == LoveKind.love || kind == LoveKind.kiss || kind == LoveKind.miss
-        ? '${kind.emoji} ${widget.partnerName} seni düşünüyor.'
-        : '${kind.emoji} ${widget.partnerName}: ${kind.label}';
+        ? AppLocalizations.of(context).thinkingOfYou(kind.emoji, widget.partnerName)
+        : '${kind.emoji} ${widget.partnerName}: ${loveLabel(AppLocalizations.of(context), kind)}';
     return IgnorePointer(
       ignoring: false,
       child: GestureDetector(

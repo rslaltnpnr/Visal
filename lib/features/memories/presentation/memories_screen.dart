@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/memories_repository.dart';
 import '../domain/memory.dart';
 
@@ -73,16 +74,16 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
               expandedHeight: 110,
               flexibleSpace: FlexibleSpaceBar(
                 titlePadding: const EdgeInsetsDirectional.only(start: 20, bottom: 14),
-                title: Text('Anılarımız', style: context.text.headlineSmall),
+                title: Text(AppLocalizations.of(context).memoriesTitle, style: context.text.headlineSmall),
               ),
               actions: [
                 IconButton(
-                  tooltip: 'Hikâyemiz',
+                  tooltip: AppLocalizations.of(context).storyTooltip,
                   onPressed: () => context.push(Routes.story),
                   icon: const Icon(Icons.auto_stories_outlined),
                 ),
                 IconButton(
-                  tooltip: _grid ? 'Zaman çizelgesi' : 'Izgara',
+                  tooltip: _grid ? AppLocalizations.of(context).timelineTooltip : AppLocalizations.of(context).gridTooltip,
                   onPressed: () {
                     setState(() => _grid = !_grid);
                     ref.read(preferencesProvider).setMemoriesGrid(_grid);
@@ -131,8 +132,10 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
                 child: EmptyState(
                   icon: Icons.photo_library_outlined,
                   emoji: '📷',
-                  title: _filter == MemoryFilter.all ? 'İlk anınızı ekleyin' : 'Bu filtrede anı yok',
-                  message: 'Fotoğraflar, videolar, bir şarkı ve birkaç satır… Hepsi yalnızca ikinize ait.',
+                  title: _filter == MemoryFilter.all
+                      ? AppLocalizations.of(context).firstMemoryTitle
+                      : AppLocalizations.of(context).noMemoryInFilter,
+                  message: AppLocalizations.of(context).memoriesEmptyBody,
                 ),
               )
             else if (_grid)
@@ -336,8 +339,9 @@ class _TimelineEntry extends StatelessWidget {
                                 if (m.location != null && m.location!.isNotEmpty)
                                   _Meta(icon: Icons.place_outlined, text: m.location!),
                                 if (m.musicUrl != null && m.musicUrl!.isNotEmpty)
-                                  const _Meta(icon: Icons.music_note_rounded, text: 'Şarkımız'),
-                                if (m.isSpecial) const _Meta(icon: Icons.auto_awesome_outlined, text: 'Özel gün'),
+                                  _Meta(icon: Icons.music_note_rounded, text: AppLocalizations.of(context).songLabel),
+                                if (m.isSpecial)
+                                  _Meta(icon: Icons.auto_awesome_outlined, text: AppLocalizations.of(context).specialDayLabel),
                               ],
                             ),
                           ],

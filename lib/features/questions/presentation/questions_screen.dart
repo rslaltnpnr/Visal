@@ -8,9 +8,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/questions_repository.dart';
 import '../domain/question.dart';
 import '../domain/question_bank.dart';
+import 'question_labels.dart';
 
 class QuestionsScreen extends ConsumerWidget {
   const QuestionsScreen({super.key});
@@ -24,7 +26,7 @@ class QuestionsScreen extends ConsumerWidget {
     final partner = ref.watch(partnerNameProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sorular')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).questionsTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [
@@ -40,12 +42,12 @@ class QuestionsScreen extends ConsumerWidget {
                   children: [
                     const Icon(Icons.wb_sunny_outlined, color: AppColors.rose, size: 20),
                     const SizedBox(width: 8),
-                    Text('Bugünün Sorusu', style: context.text.labelLarge?.copyWith(color: AppColors.rose)),
+                    Text(AppLocalizations.of(context).questionOfTheDay, style: context.text.labelLarge?.copyWith(color: AppColors.rose)),
                     const SizedBox(width: 12),
                     if (daily != null)
                       Expanded(
                         child: Text(
-                          '${daily.category.emoji} ${daily.category.label}',
+                          '${daily.category.emoji} ${questionCategoryLabel(AppLocalizations.of(context), daily.category)}',
                           textAlign: TextAlign.end,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -62,8 +64,10 @@ class QuestionsScreen extends ConsumerWidget {
                 const SizedBox(height: 18),
                 GradientButton(
                   label: daily?.answered(uid) ?? false
-                      ? (daily!.bothAnswered ? 'Cevapları Gör' : '$partner bekleniyor')
-                      : 'Cevabını Paylaş',
+                      ? (daily!.bothAnswered
+                          ? AppLocalizations.of(context).viewAnswers
+                          : AppLocalizations.of(context).waitingForPartner(partner))
+                      : AppLocalizations.of(context).shareYourAnswer,
                   height: 50,
                   onPressed: dailyId == null ? null : () => context.push(Routes.question(dailyId)),
                 ),
@@ -71,7 +75,7 @@ class QuestionsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 28),
-          const SectionHeader(title: 'Kategoriler'),
+          SectionHeader(title: AppLocalizations.of(context).categoriesHeader),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -91,7 +95,7 @@ class QuestionsScreen extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          c.label,
+                          questionCategoryLabel(AppLocalizations.of(context), c),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: context.text.titleSmall?.copyWith(fontSize: 13),
@@ -104,7 +108,7 @@ class QuestionsScreen extends ConsumerWidget {
           ),
           if (history.isNotEmpty) ...[
             const SizedBox(height: 28),
-            const SectionHeader(title: 'Geçmiş sorular'),
+            SectionHeader(title: AppLocalizations.of(context).historyHeader),
             for (final q in history)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -123,10 +127,10 @@ class QuestionsScreen extends ConsumerWidget {
                             const SizedBox(height: 4),
                             Text(
                               q.bothAnswered
-                                  ? 'İkiniz de cevapladınız 💞'
+                                  ? AppLocalizations.of(context).bothAnsweredLabel
                                   : q.answered(uid)
-                                      ? '$partner bekleniyor'
-                                      : 'Senin cevabın bekleniyor',
+                                      ? AppLocalizations.of(context).waitingForPartner(partner)
+                                      : AppLocalizations.of(context).yourAnswerWaiting,
                               style: context.text.bodySmall?.copyWith(
                                 color: q.bothAnswered ? AppColors.success : null,
                               ),
@@ -157,7 +161,7 @@ class QuestionsScreen extends ConsumerWidget {
       builder: (ctx) => FractionallySizedBox(
         heightFactor: 0.75,
         child: SheetScaffold(
-          title: '${c.emoji} ${c.label}',
+          title: '${c.emoji} ${questionCategoryLabel(AppLocalizations.of(context), c)}',
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
             itemCount: questions.length,

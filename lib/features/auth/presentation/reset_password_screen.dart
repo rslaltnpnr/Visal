@@ -6,6 +6,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/auth_repository.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -36,7 +37,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     try {
       await ref.read(authRepositoryProvider).updatePassword(_password.text);
       if (!mounted) return;
-      context.showSnack('Yeni şifren kaydedildi.');
+      context.showSnack(AppLocalizations.of(context).passwordSaved);
       context.go(Routes.launch);
     } catch (e) {
       if (mounted) context.showError(e);
@@ -47,9 +48,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return AuthScaffold(
-      title: 'Yeni şifre',
-      subtitle: 'Hesabın için yeni bir şifre belirle.',
+      title: l.newPasswordTitle,
+      subtitle: l.newPasswordSubtitle,
       children: [
         Form(
           key: _form,
@@ -57,7 +59,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             children: [
               PasswordField(
                 controller: _password,
-                label: 'Yeni şifre',
+                label: l.newPassword,
                 validator: Validators.password,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.newPassword],
@@ -65,13 +67,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               const SizedBox(height: 14),
               PasswordField(
                 controller: _confirm,
-                label: 'Yeni şifre (tekrar)',
+                label: l.newPasswordRepeat,
                 autofillHints: const [AutofillHints.newPassword],
-                validator: (v) => v != _password.text ? 'Şifreler eşleşmiyor' : null,
+                validator: (v) => v != _password.text ? l.passwordsDontMatch : null,
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 24),
-              PrimaryButton(label: 'Şifreyi Kaydet', onPressed: _submit, loading: _loading),
+              PrimaryButton(label: l.savePassword, onPressed: _submit, loading: _loading),
             ],
           ),
         ),

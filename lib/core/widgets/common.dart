@@ -8,7 +8,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../security/e2ee_keys.dart';
 import '../services/media_service.dart';
-import '../utils/failure.dart';
+import '../utils/hata_ceviri.dart';
+import '../../l10n/gen/app_localizations.dart';
 import 'sifreli_gorsel.dart';
 
 /// Hafif gölgeli premium kart.
@@ -343,11 +344,11 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
         icon: Icons.cloud_off_rounded,
-        title: 'Bir sorun oluştu',
-        message: AppFailure.from(error).message,
+        title: AppLocalizations.of(context).errorTitle,
+        message: hataMesaji(AppLocalizations.of(context), error),
         action: onRetry == null
             ? null
-            : OutlinedButton(onPressed: onRetry, child: const Text('Tekrar dene')),
+            : OutlinedButton(onPressed: onRetry, child: Text(AppLocalizations.of(context).retry)),
       );
 }
 
@@ -374,7 +375,7 @@ extension SnackX on BuildContext {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void showError(Object error) => showSnack(AppFailure.from(error).message);
+  void showError(Object error) => showSnack(hataMesaji(AppLocalizations.of(this), error));
 
   Future<bool> confirm({
     required String title,
@@ -390,7 +391,7 @@ extension SnackX on BuildContext {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Vazgeç', style: TextStyle(color: ctx.palette.textSecondary)),
+            child: Text(AppLocalizations.of(ctx).cancel, style: TextStyle(color: ctx.palette.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),

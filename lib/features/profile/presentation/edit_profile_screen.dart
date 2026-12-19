@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/widgets/pickers.dart';
 import '../data/profile_repository.dart';
 
@@ -41,12 +42,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Galeriden seç'),
+              title: Text(AppLocalizations.of(ctx).pickFromGallery),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Fotoğraf çek'),
+              title: Text(AppLocalizations.of(ctx).takePhoto),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
           ],
@@ -87,7 +88,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profili Düzenle')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).editProfileTitle)),
       body: Form(
         key: _form,
         child: ListView(
@@ -146,7 +147,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               },
             ),
             const SizedBox(height: 28),
-            PrimaryButton(label: 'Kaydet', onPressed: _save, loading: _saving),
+            PrimaryButton(label: AppLocalizations.of(context).save, onPressed: _save, loading: _saving),
           ],
         ),
       ),

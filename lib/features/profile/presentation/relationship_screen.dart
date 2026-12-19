@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/widgets/pickers.dart';
 import '../data/profile_repository.dart';
 import 'cover_photo_sheet.dart';
@@ -26,7 +27,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
 
   Future<void> _save() async {
     if (_start == null) {
-      context.showSnack('Başlangıç tarihini seçin');
+      context.showSnack(AppLocalizations.of(context).selectStartDate);
       return;
     }
     setState(() => _saving = true);
@@ -47,17 +48,17 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('İlişkimiz')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).relationshipTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [
           Text(
-            'Gün sayacı ve yıldönümü hatırlatmaları bu tarihlere göre hesaplanır. İkiniz de düzenleyebilirsiniz.',
+            AppLocalizations.of(context).relationshipExplain,
             style: context.text.bodyMedium?.copyWith(color: context.palette.textSecondary),
           ),
           const SizedBox(height: 24),
           PickerField(
-            label: 'İlişki başlangıç tarihi',
+            label: AppLocalizations.of(context).relationshipStartDateLabel,
             icon: Icons.favorite_border_rounded,
             value: formatDateOrNull(_start),
             onTap: () async {
@@ -68,13 +69,13 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
           if (_start != null) ...[
             const SizedBox(height: 8),
             Text(
-              '${formatThousands(daysTogether(_start!))} gündür birlikte',
+              AppLocalizations.of(context).daysTogetherLong(formatThousands(daysTogether(_start!))),
               style: context.text.labelMedium,
             ),
           ],
           const SizedBox(height: 16),
           PickerField(
-            label: 'Yıldönümü (farklıysa, ör. evlilik)',
+            label: AppLocalizations.of(context).anniversaryOptional,
             icon: Icons.celebration_outlined,
             value: formatDateOrNull(_anniversary),
             onClear: () => setState(() => _anniversary = null),
@@ -91,10 +92,10 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
               hasCover: ref.read(coupleProvider).value?.coverPhoto != null,
             ),
             icon: const Icon(Icons.wallpaper_rounded, size: 18),
-            label: const Text('Ana ekran kapak fotoğrafı'),
+            label: Text(AppLocalizations.of(context).homeCoverPhoto),
           ),
           const SizedBox(height: 32),
-          PrimaryButton(label: 'Kaydet', onPressed: _save, loading: _saving),
+          PrimaryButton(label: AppLocalizations.of(context).save, onPressed: _save, loading: _saving),
         ],
       ),
     );

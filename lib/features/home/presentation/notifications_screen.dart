@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../profile/data/profile_repository.dart';
 
 /// Bildirim kutusu (zil ikonu).
@@ -34,7 +35,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final inbox = ref.watch(inboxProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Bildirimler')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).notificationsLabel)),
       body: AsyncView(
         value: inbox,
         data: (items) {
@@ -43,10 +44,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             Future.delayed(const Duration(seconds: 1), () => markInboxRead(ref, items));
           }
           if (items.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.notifications_none_rounded,
-              title: 'Henüz bildirim yok',
-              message: 'Yeni anılar, açılan kapsüller ve yaklaşan özel günler burada görünür.',
+              title: AppLocalizations.of(context).noNotificationsYet,
+              message: AppLocalizations.of(context).notificationsEmptyBody,
             );
           }
           return ListView.separated(

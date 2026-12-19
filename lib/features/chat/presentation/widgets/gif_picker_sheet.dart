@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/common.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/gif_repository.dart';
 
 Future<GifItem?> showGifPicker(BuildContext context) => showModalBottomSheet<GifItem>(
@@ -58,8 +59,8 @@ class _GifPickerState extends ConsumerState<_GifPicker> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'GIF ara',
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context).gifSearch,
                 prefixIcon: Icon(Icons.search_rounded),
               ),
               onChanged: (v) {

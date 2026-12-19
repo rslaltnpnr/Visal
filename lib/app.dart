@@ -15,6 +15,7 @@ import 'core/session/session_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/presentation/lock_screen.dart';
 import 'features/widgets/home_widget_service.dart';
+import 'l10n/gen/app_localizations.dart';
 
 class VisalApp extends ConsumerWidget {
   const VisalApp({super.key});
@@ -30,9 +31,9 @@ class VisalApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       routerConfig: router,
-      locale: const Locale('tr', 'TR'),
-      supportedLocales: const [Locale('tr', 'TR'), Locale('en')],
+      supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
+        AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

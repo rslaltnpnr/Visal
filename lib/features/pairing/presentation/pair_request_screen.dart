@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/pairing_repository.dart';
 import '../domain/pair_request.dart';
 
@@ -46,11 +47,12 @@ class _PairRequestScreenState extends ConsumerState<PairRequestScreen> {
             loading: () => const LoadingView(),
             error: (e, _) => ErrorView(error: e),
             data: (r) {
+              final l = AppLocalizations.of(context);
               if (r == null || r.status != PairRequestStatus.pending) {
                 return EmptyState(
                   icon: Icons.info_outline,
-                  title: 'Bu istek artık geçerli değil',
-                  action: OutlinedButton(onPressed: () => context.pop(), child: const Text('Geri dön')),
+                  title: l.requestInvalid,
+                  action: OutlinedButton(onPressed: () => context.pop(), child: Text(l.back)),
                 );
               }
               return Padding(
@@ -68,14 +70,13 @@ class _PairRequestScreenState extends ConsumerState<PairRequestScreen> {
                     AppAvatar(url: r.fromPhoto, name: r.fromName, size: 108, ring: true),
                     const SizedBox(height: 28),
                     Text(
-                      '${r.fromName} sizinle VISAL\'da eşleşmek istiyor.',
+                      l.pairRequestMessage(r.fromName),
                       textAlign: TextAlign.center,
                       style: context.text.headlineMedium?.copyWith(color: AppColors.ivory),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Kabul ettiğinde yalnızca ikinizin erişebileceği özel alan oluşturulur. '
-                      'Bir kullanıcı yalnızca bir partnerle eşleşebilir.',
+                      l.pairRequestExplain,
                       textAlign: TextAlign.center,
                       style: context.text.bodyMedium?.copyWith(
                         color: AppColors.ivory.withValues(alpha: 0.7),
@@ -83,7 +84,7 @@ class _PairRequestScreenState extends ConsumerState<PairRequestScreen> {
                     ),
                     const Spacer(),
                     GradientButton(
-                      label: 'Kabul Et',
+                      label: l.accept,
                       icon: Icons.favorite_rounded,
                       loading: _busy == 'accept',
                       onPressed: _busy == null ? () => _respond(true) : null,
@@ -98,7 +99,7 @@ class _PairRequestScreenState extends ConsumerState<PairRequestScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Text(
-                              'Reddet',
+                              l.reject,
                               style: TextStyle(color: AppColors.ivory.withValues(alpha: 0.8)),
                             ),
                     ),

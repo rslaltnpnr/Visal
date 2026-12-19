@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/widgets/media_viewer.dart';
 import '../../chat/presentation/widgets/voice_player.dart';
 import '../data/capsules_repository.dart';
@@ -64,7 +65,7 @@ class _CapsuleDetailScreenState extends ConsumerState<CapsuleDetailScreen> {
             value: ref.watch(capsuleProvider(widget.capsuleId)),
             data: (c) {
               if (c == null) {
-                return const EmptyState(icon: Icons.hourglass_empty, title: 'Kapsül bulunamadı');
+                return EmptyState(icon: Icons.hourglass_empty, title: AppLocalizations.of(context).capsuleNotFound);
               }
               final canRead = c.isOpen || c.createdBy == uid;
               if (canRead) _content ??= _load();
@@ -79,7 +80,13 @@ class _CapsuleDetailScreenState extends ConsumerState<CapsuleDetailScreen> {
                   ),
                   Expanded(
                     child: canRead
-                        ? _Opened(capsule: c, future: _content!, fromLabel: c.createdBy == uid ? 'Senden' : '$partner\'den')
+                        ? _Opened(
+                            capsule: c,
+                            future: _content!,
+                            fromLabel: c.createdBy == uid
+                                ? AppLocalizations.of(context).fromYou
+                                : AppLocalizations.of(context).fromPartnerLabel(partner),
+                          )
                         : _Locked(capsule: c, partner: partner),
                   ),
                 ],
@@ -124,7 +131,9 @@ class _Locked extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           Text(
-            capsule.title.isEmpty ? '$partner sana bir kapsül bıraktı' : capsule.title,
+            capsule.title.isEmpty
+                ? AppLocalizations.of(context).partnerLeftCapsule(partner)
+                : capsule.title,
             textAlign: TextAlign.center,
             style: context.text.headlineSmall?.copyWith(color: AppColors.ivory),
           ),
@@ -137,15 +146,15 @@ class _Locked extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              unit(d.inDays, 'gün'),
-              unit(d.inHours.remainder(24), 'saat'),
-              unit(d.inMinutes.remainder(60), 'dakika'),
-              unit(d.inSeconds.remainder(60), 'saniye'),
+              unit(d.inDays, AppLocalizations.of(context).dayUnit),
+              unit(d.inHours.remainder(24), AppLocalizations.of(context).hourUnit),
+              unit(d.inMinutes.remainder(60), AppLocalizations.of(context).minuteUnit),
+              unit(d.inSeconds.remainder(60), AppLocalizations.of(context).secondUnit),
             ],
           ),
           const SizedBox(height: 36),
           Text(
-            'Zamanı geldiğinde sana haber vereceğiz.',
+            AppLocalizations.of(context).willNotifyYou,
             style: context.text.bodySmall?.copyWith(color: AppColors.ivory.withValues(alpha: 0.6)),
           ),
         ],
@@ -169,7 +178,7 @@ class _Opened extends StatelessWidget {
         if (snap.hasError) return ErrorView(error: snap.error!);
         if (!snap.hasData) return const LoadingView();
         final (content, urls) = snap.data!;
-        if (content == null) return const EmptyState(icon: Icons.hourglass_empty, title: 'İçerik bulunamadı');
+        if (content == null) return EmptyState(icon: Icons.hourglass_empty, title: AppLocalizations.of(context).contentNotFound);
         final visuals = <MediaViewerItem>[
           for (var i = 0; i < content.media.length; i++)
             if (content.media[i].kind == MediaKind.image || content.media[i].kind == MediaKind.video)
@@ -179,17 +188,19 @@ class _Opened extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
           children: [
             Text(
-              capsule.isOpen ? '$fromLabel bir kapsül' : 'Kilitli · ${capsule.openAt.dMMMMy} açılacak',
+              capsule.isOpen
+                  ? AppLocalizations.of(context).capsuleFrom(fromLabel)
+                  : AppLocalizations.of(context).lockedUntil(capsule.openAt.dMMMMy),
               style: context.text.labelLarge?.copyWith(color: AppColors.rose),
             ),
             const SizedBox(height: 8),
             Text(
-              capsule.title.isEmpty ? 'Anı Kapsülü' : capsule.title,
+              capsule.title.isEmpty ? AppLocalizations.of(context).memoryCapsule : capsule.title,
               style: context.text.headlineMedium?.copyWith(color: AppColors.ivory),
             ),
             const SizedBox(height: 4),
             Text(
-              '${capsule.createdAt?.dMMMMy ?? ''} tarihinde kilitlendi',
+              AppLocalizations.of(context).lockedOn(capsule.createdAt?.dMMMMy ?? ''),
               style: context.text.bodySmall?.copyWith(color: AppColors.ivory.withValues(alpha: 0.6)),
             ),
             const SizedBox(height: 24),

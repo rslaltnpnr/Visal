@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/visal_logo.dart';
+import '../../../l10n/gen/app_localizations.dart';
 
 class _Page {
   const _Page(this.title, this.text, this.image, this.icon, {this.alignment = Alignment.center});
@@ -21,33 +22,33 @@ class _Page {
   final Alignment alignment;
 }
 
-const _pages = [
-  _Page(
-    'Sadece ikiniz.',
-    'Başka kullanıcılar, takipçiler veya keşfet yok. VISAL yalnızca size ait.',
-    AppAssets.heroDefault,
-    Icons.favorite_rounded,
-  ),
-  _Page(
-    'Anılarınız bir arada.',
-    'Fotoğraflarınızı, özel günlerinizi ve birlikte yaşadığınız anları saklayın.',
-    AppAssets.togetherCard,
-    Icons.photo_library_outlined,
-  ),
-  _Page(
-    'Daha yakın.',
-    'Sohbet edin, günlük soruları cevaplayın ve ilişkinizin küçük anlarını paylaşın.',
-    AppAssets.fabric,
-    Icons.chat_bubble_outline_rounded,
-  ),
-  _Page(
-    'Mahremiyet önce gelir.',
-    'VISAL iki kişinin özel alanı olarak tasarlandı.',
-    AppAssets.splashBackground,
-    Icons.lock_outline_rounded,
-    alignment: Alignment.topCenter,
-  ),
-];
+List<_Page> _sayfalar(AppLocalizations l) => [
+      _Page(
+        l.onboardTitle1,
+        l.onboardText1,
+        AppAssets.heroDefault,
+        Icons.favorite_rounded,
+      ),
+      _Page(
+        l.onboardTitle2,
+        l.onboardText2,
+        AppAssets.togetherCard,
+        Icons.photo_library_outlined,
+      ),
+      _Page(
+        l.onboardTitle3,
+        l.onboardText3,
+        AppAssets.fabric,
+        Icons.chat_bubble_outline_rounded,
+      ),
+      _Page(
+        l.onboardTitle4,
+        l.onboardText4,
+        AppAssets.splashBackground,
+        Icons.lock_outline_rounded,
+        alignment: Alignment.topCenter,
+      ),
+    ];
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -79,8 +80,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final sayfalar = _sayfalar(l);
     final index = _page.round();
-    final last = index == _pages.length - 1;
+    final last = index == sayfalar.length - 1;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -89,15 +92,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           fit: StackFit.expand,
           children: [
             // Parallax arka planlar
-            for (var i = 0; i < _pages.length; i++)
+            for (var i = 0; i < sayfalar.length; i++)
               Opacity(
                 opacity: (1 - (_page - i).abs()).clamp(0.0, 1.0),
                 child: Transform.scale(
                   scale: 1.08 - 0.08 * (1 - (_page - i).abs()).clamp(0.0, 1.0),
                   child: Image.asset(
-                    _pages[i].image,
+                    sayfalar[i].image,
                     fit: BoxFit.cover,
-                    alignment: _pages[i].alignment,
+                    alignment: sayfalar[i].alignment,
                   ),
                 ),
               ),
@@ -128,7 +131,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: TextButton(
                             onPressed: last ? null : () => _finish(Routes.register),
                             child: Text(
-                              'Atla',
+                              l.skip,
                               style: TextStyle(color: AppColors.ivory.withValues(alpha: 0.8)),
                             ),
                           ),
@@ -139,11 +142,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Expanded(
                     child: PageView.builder(
                       controller: _controller,
-                      itemCount: _pages.length,
-                      itemBuilder: (context, i) => _OnboardingPage(page: _pages[i]),
+                      itemCount: sayfalar.length,
+                      itemBuilder: (context, i) => _OnboardingPage(page: sayfalar[i]),
                     ),
                   ),
-                  _Dots(count: _pages.length, page: _page),
+                  _Dots(count: sayfalar.length, page: _page),
                   const SizedBox(height: 28),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -154,15 +157,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               key: const ValueKey('last'),
                               children: [
                                 GradientButton(
-                                  label: 'Hesap Oluştur',
+                                  label: l.createAccount,
                                   onPressed: () => _finish(Routes.register),
                                 ),
                                 const SizedBox(height: 10),
                                 TextButton(
                                   onPressed: () => _finish(Routes.login),
-                                  child: const Text(
-                                    'Zaten hesabım var',
-                                    style: TextStyle(color: AppColors.ivory, fontWeight: FontWeight.w500),
+                                  child: Text(
+                                    l.haveAccount,
+                                    style: const TextStyle(color: AppColors.ivory, fontWeight: FontWeight.w500),
                                   ),
                                 ),
                               ],
@@ -171,7 +174,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               key: const ValueKey('next'),
                               children: [
                                 GradientButton(
-                                  label: 'Devam',
+                                  label: l.continueLabel,
                                   onPressed: () => _controller.nextPage(
                                     duration: const Duration(milliseconds: 480),
                                     curve: Curves.easeOutCubic,

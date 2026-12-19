@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../pairing/data/pairing_repository.dart';
 
 class PartnerManagementScreen extends ConsumerStatefulWidget {
@@ -21,10 +22,9 @@ class _PartnerManagementScreenState extends ConsumerState<PartnerManagementScree
   Future<void> _unpair() async {
     final name = ref.read(partnerNameProvider);
     final ok = await context.confirm(
-      title: 'Eşleşme sonlandırılsın mı?',
-      message:
-          '$name ile ortak alanınız kapatılır. Sohbet, anılar ve planlar ikiniz için de erişilemez olur ve 30 gün sonra kalıcı olarak silinir.',
-      confirmLabel: 'Eşleşmeyi bitir',
+      title: AppLocalizations.of(context).endPairingTitle,
+      message: AppLocalizations.of(context).endPairingBody(name),
+      confirmLabel: AppLocalizations.of(context).endPairingConfirm,
       destructive: true,
     );
     if (!ok) return;
@@ -44,7 +44,7 @@ class _PartnerManagementScreenState extends ConsumerState<PartnerManagementScree
     final couple = ref.watch(coupleProvider).value;
     final partnerName = ref.watch(partnerNameProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Partner Yönetimi')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).partnerManagementTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -56,14 +56,14 @@ class _PartnerManagementScreenState extends ConsumerState<PartnerManagementScree
                 Text(partner?.name ?? partnerName, style: context.text.titleLarge),
                 if (couple?.createdAt != null) ...[
                   const SizedBox(height: 4),
-                  Text('${couple!.createdAt!.dMMMMy} tarihinden beri VISAL\'da', style: context.text.bodySmall),
+                  Text(AppLocalizations.of(context).togetherSince(couple!.createdAt!.dMMMMy), style: context.text.bodySmall),
                 ],
               ],
             ),
           ),
           const SizedBox(height: 20),
           Text(
-            'VISAL\'da her kullanıcı aynı anda yalnızca bir partnerle eşleşebilir. Eşleşmeyi bitirirsen yeni bir davet koduyla tekrar eşleşebilirsin.',
+            AppLocalizations.of(context).partnerExplain,
             style: context.text.bodySmall,
           ),
           const SizedBox(height: 20),
@@ -73,7 +73,7 @@ class _PartnerManagementScreenState extends ConsumerState<PartnerManagementScree
             icon: _busy
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.link_off_rounded),
-            label: const Text('Eşleşmeyi sonlandır'),
+            label: Text(AppLocalizations.of(context).endPairingButton),
           ),
         ],
       ),

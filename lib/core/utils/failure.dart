@@ -21,18 +21,18 @@ class AppFailure implements Exception {
         return AppFailure(error.message, code: error.code);
       }
       if (error.code == '23505') return const AppFailure('Bu kayıt zaten mevcut.', code: '23505');
-      return AppFailure('İşlem tamamlanamadı. Tekrar deneyin.', code: error.code);
+      return AppFailure('İşlem tamamlanamadı. Tekrar deneyin.', code: 'islem');
     }
     if (error is StorageException) {
       return AppFailure(
         error.statusCode == '413' ? 'Dosya çok büyük.' : 'Dosya yüklenemedi. Tekrar deneyin.',
-        code: error.statusCode,
+        code: error.statusCode == '413' ? 'dosya_buyuk' : 'dosya_yukleme',
       );
     }
     if (error is SocketException || error is TimeoutException) {
-      return const AppFailure('İnternet bağlantınızı kontrol edin.');
+      return const AppFailure('İnternet bağlantınızı kontrol edin.', code: 'ag');
     }
-    return const AppFailure('Beklenmeyen bir hata oluştu. Tekrar deneyin.');
+    return const AppFailure('Beklenmeyen bir hata oluştu. Tekrar deneyin.', code: 'genel');
   }
 
   static String _authMessage(AuthException e) {

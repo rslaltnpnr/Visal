@@ -10,6 +10,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import 'plan_labels.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/pickers.dart';
 import '../data/plans_repository.dart';
@@ -70,7 +72,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> with SingleTickerProv
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
-        title: Text('Planlarımız', style: context.text.headlineSmall),
+        title: Text(AppLocalizations.of(context).plansTitle, style: context.text.headlineSmall),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Container(
@@ -91,7 +93,11 @@ class _PlansScreenState extends ConsumerState<PlansScreen> with SingleTickerProv
               labelColor: context.isDark ? AppColors.midnight : AppColors.ivory,
               unselectedLabelColor: context.palette.textSecondary,
               labelStyle: context.text.labelLarge?.copyWith(fontSize: 14),
-              tabs: const [Tab(text: 'Takvim'), Tab(text: 'Görevler'), Tab(text: 'Hedefler')],
+              tabs: [
+                Tab(text: AppLocalizations.of(context).calendarTitle),
+                Tab(text: AppLocalizations.of(context).tasksTitle),
+                Tab(text: AppLocalizations.of(context).goalsTitle),
+              ],
             ),
           ),
         ),
@@ -171,7 +177,7 @@ class _CalendarTabState extends ConsumerState<_CalendarTab> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  for (final d in const ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'])
+                  for (final d in AppLocalizations.of(context).weekdaysShort.split('|'))
                     Expanded(child: Center(child: Text(d, style: context.text.labelSmall))),
                 ],
               ),
@@ -186,7 +192,9 @@ class _CalendarTabState extends ConsumerState<_CalendarTab> {
           ),
         ),
         const SizedBox(height: 20),
-        SectionHeader(title: widget.selected.isSameDay(DateTime.now()) ? 'Bugün' : widget.selected.dMMMM),
+        SectionHeader(
+          title: widget.selected.isSameDay(DateTime.now()) ? AppLocalizations.of(context).today : widget.selected.dMMMM,
+        ),
         if (dayEvents.isEmpty)
           VisalCard(
             onTap: () => context.push(Routes.eventNew, extra: widget.selected),
@@ -194,14 +202,14 @@ class _CalendarTabState extends ConsumerState<_CalendarTab> {
               children: [
                 const SoftIcon(Icons.add_rounded, size: 40),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Bu gün için bir plan ekle', style: context.text.bodyMedium)),
+                Expanded(child: Text(AppLocalizations.of(context).addPlanForDay, style: context.text.bodyMedium)),
               ],
             ),
           ),
         for (final e in dayEvents) _EventTile(event: e),
         if (upcoming.isNotEmpty) ...[
           const SizedBox(height: 20),
-          const SectionHeader(title: 'Yaklaşan'),
+          SectionHeader(title: AppLocalizations.of(context).upcoming),
           VisalCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
@@ -331,9 +339,9 @@ class _EventTile extends StatelessWidget {
                     Text(event.title, style: context.text.titleSmall),
                     Text(
                       [
-                        event.time ?? 'Tüm gün',
+                        event.time ?? AppLocalizations.of(context).allDay,
                         if (event.location?.isNotEmpty ?? false) event.location!,
-                        if (event.repeat != RepeatRule.none) event.repeat.label,
+                        if (event.repeat != RepeatRule.none) repeatRuleLabel(AppLocalizations.of(context), event.repeat),
                       ].join(' · '),
                       style: context.text.bodySmall,
                     ),
@@ -370,11 +378,11 @@ class _TasksTabState extends ConsumerState<_TasksTab> {
     final partnerName = ref.watch(partnerNameProvider);
     final async = ref.watch(tasksProvider);
     final labels = {
-      _TaskFilter.all: 'Açık',
-      _TaskFilter.mine: 'Benim',
+      _TaskFilter.all: AppLocalizations.of(context).taskFilterOpen,
+      _TaskFilter.mine: AppLocalizations.of(context).taskFilterMine,
       _TaskFilter.partner: partnerName,
-      _TaskFilter.both: 'İkimiz',
-      _TaskFilter.done: 'Tamamlanan',
+      _TaskFilter.both: AppLocalizations.of(context).taskFilterOurs,
+      _TaskFilter.done: AppLocalizations.of(context).taskFilterDone,
     };
     return AsyncView(
       value: async,
@@ -407,8 +415,10 @@ class _TasksTabState extends ConsumerState<_TasksTab> {
                   ? EmptyState(
                       icon: Icons.checklist_rounded,
                       emoji: '🧺',
-                      title: _filter == _TaskFilter.done ? 'Henüz tamamlanan yok' : 'Yapılacak bir şey yok',
-                      message: 'Birlikte yapacaklarınızı ekleyin ve birbirinize atayın.',
+                      title: _filter == _TaskFilter.done
+                          ? AppLocalizations.of(context).noDoneTasks
+                          : AppLocalizations.of(context).noTasks,
+                      message: AppLocalizations.of(context).tasksEmptyBody,
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
@@ -416,9 +426,9 @@ class _TasksTabState extends ConsumerState<_TasksTab> {
                       itemBuilder: (context, i) {
                         final t = filtered[i];
                         final assignee = t.assignee == kAssignBoth
-                            ? 'İkimiz'
+                            ? AppLocalizations.of(context).bothLabel
                             : t.assignee == uid
-                                ? 'Ben'
+                                ? AppLocalizations.of(context).meLabel
                                 : partnerName;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
@@ -559,7 +569,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     final pid = ref.watch(partnerIdProvider) ?? '';
     final partnerName = ref.watch(partnerNameProvider);
     return SheetScaffold(
-      title: widget.task == null ? 'Yeni görev' : 'Görevi düzenle',
+      title: widget.task == null ? AppLocalizations.of(context).newTask : AppLocalizations.of(context).editTask,
       trailing: widget.task == null
           ? null
           : IconButton(
@@ -579,19 +589,19 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               controller: _title,
               autofocus: widget.task == null,
               textCapitalization: TextCapitalization.sentences,
-              validator: (v) => Validators.required(v, 'Başlık'),
-              decoration: const InputDecoration(labelText: 'Başlık'),
+              validator: (v) => Validators.required(v, AppLocalizations.of(context).titleField),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).titleField),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _desc,
               minLines: 1,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Açıklama'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).descriptionField),
             ),
             const SizedBox(height: 12),
             PickerField(
-              label: 'Tarih',
+              label: AppLocalizations.of(context).dateLabel,
               value: formatDateOrNull(_due),
               onClear: () => setState(() => _due = null),
               onTap: () async {
@@ -600,11 +610,15 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               },
             ),
             const SizedBox(height: 16),
-            Text('Kime atansın?', style: context.text.titleSmall),
+            Text(AppLocalizations.of(context).assignTo, style: context.text.titleSmall),
             const SizedBox(height: 10),
             Row(
               children: [
-                for (final (value, label) in [(uid, 'Ben'), (pid, partnerName), (kAssignBoth, 'İkimiz')])
+                for (final (value, label) in [
+                  (uid, AppLocalizations.of(context).meLabel),
+                  (pid, partnerName),
+                  (kAssignBoth, AppLocalizations.of(context).bothLabel),
+                ])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: PillChip(label: label, selected: _assignee == value, onTap: () => setState(() => _assignee = value)),
@@ -612,7 +626,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               ],
             ),
             const SizedBox(height: 20),
-            PrimaryButton(label: 'Kaydet', onPressed: _save, loading: _saving),
+            PrimaryButton(label: AppLocalizations.of(context).save, onPressed: _save, loading: _saving),
           ],
         ),
       ),
@@ -636,9 +650,12 @@ class _GoalsTab extends ConsumerWidget {
           return EmptyState(
             icon: Icons.flag_outlined,
             emoji: '🎯',
-            title: 'Ortak hedefleriniz',
-            message: '“Birlikte 100 film”, “Tatil birikimi”, “10 şehir”… İlerlemeyi birlikte izleyin.',
-            action: OutlinedButton(onPressed: () => showGoalEditor(context, null), child: const Text('Hedef ekle')),
+            title: AppLocalizations.of(context).goalsEmptyTitle,
+            message: AppLocalizations.of(context).goalsEmptyBody,
+            action: OutlinedButton(
+              onPressed: () => showGoalEditor(context, null),
+              child: Text(AppLocalizations.of(context).addGoal),
+            ),
           );
         }
         return ListView.builder(
@@ -899,7 +916,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
               ],
             ),
             const SizedBox(height: 20),
-            PrimaryButton(label: 'Kaydet', onPressed: _save, loading: _saving),
+            PrimaryButton(label: AppLocalizations.of(context).save, onPressed: _save, loading: _saving),
           ],
         ),
       ),

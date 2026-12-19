@@ -13,6 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/widgets/pickers.dart';
 import '../data/capsules_repository.dart';
 
@@ -79,7 +80,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
       return;
     }
     if (!await _recorder.hasPermission()) {
-      if (mounted) context.showSnack('Ses kaydı için mikrofon izni gerekli.');
+      if (mounted) context.showSnack(AppLocalizations.of(context).micPermission);
       return;
     }
     await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: await MediaService.tempAudioPath());
@@ -93,17 +94,17 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
     final partnerId = ref.read(partnerIdProvider);
     if (partnerId == null) return;
     if (_message.text.trim().isEmpty && _media.isEmpty) {
-      context.showSnack('Kapsüle bir mesaj ya da medya ekleyin.');
+      context.showSnack(AppLocalizations.of(context).capsuleNeedsContent);
       return;
     }
     if (!_openAt.isAfter(DateTime.now().add(const Duration(minutes: 5)))) {
-      context.showSnack('Açılma zamanı gelecekte olmalı.');
+      context.showSnack(AppLocalizations.of(context).openTimeFuture);
       return;
     }
     final ok = await context.confirm(
-      title: 'Kapsül kilitlensin mi?',
-      message: 'Kilitlendikten sonra içerik değiştirilemez ve ${_openAt.dMMMMy} ${_openAt.hm} tarihinden önce açılamaz.',
-      confirmLabel: 'Kilitle',
+      title: AppLocalizations.of(context).lockConfirmTitle,
+      message: AppLocalizations.of(context).lockConfirmBody('${_openAt.dMMMMy} ${_openAt.hm}'),
+      confirmLabel: AppLocalizations.of(context).lockConfirm,
     );
     if (!ok) return;
     setState(() {
@@ -120,7 +121,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
             onProgress: (p) => setState(() => _progress = p),
           );
       if (mounted) {
-        context.showSnack('Kapsül kilitlendi 🔒');
+        context.showSnack(AppLocalizations.of(context).capsuleLocked);
         context.pop();
       }
     } catch (e) {
@@ -135,14 +136,14 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
     final partner = ref.watch(partnerProfileProvider);
     final partnerName = ref.watch(partnerNameProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Yeni Kapsül')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).newCapsule)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           VisalCard(
             child: Row(
               children: [
-                Text('Kime', style: context.text.labelMedium),
+                Text(AppLocalizations.of(context).toWhom, style: context.text.labelMedium),
                 const SizedBox(width: 16),
                 AppAvatar(url: partner?.photoUrl, name: partner?.name ?? partnerName, size: 32),
                 const SizedBox(width: 10),
@@ -155,7 +156,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
             children: [
               Expanded(
                 child: PickerField(
-                  label: 'Açılma tarihi',
+                  label: AppLocalizations.of(context).openDateLabel,
                   value: _openDate.dMMMMy,
                   onTap: () async {
                     final d = await pickDate(
@@ -172,7 +173,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
               SizedBox(
                 width: 120,
                 child: PickerField(
-                  label: 'Saat',
+                  label: AppLocalizations.of(context).timeLabel,
                   icon: Icons.schedule_rounded,
                   value: _openTime.format(context),
                   onTap: () async {
@@ -187,9 +188,9 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
           TextField(
             controller: _title,
             maxLength: 60,
-            decoration: const InputDecoration(
-              labelText: 'Başlık (kilitliyken görünür)',
-              hintText: 'Yıldönümümüz için',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).capsuleTitleField,
+              hintText: AppLocalizations.of(context).capsuleTitleHint,
               counterText: '',
             ),
           ),
@@ -200,7 +201,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
             maxLines: 14,
             maxLength: 5000,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Mesaj', alignLabelWithHint: true),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context).messageLabel, alignLabelWithHint: true),
           ),
           const SizedBox(height: 12),
           Row(
@@ -209,7 +210,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => _pick('photo'),
                   icon: const Icon(Icons.photo_outlined, size: 18),
-                  label: const Text('Fotoğraf'),
+                  label: Text(AppLocalizations.of(context).photo),
                 ),
               ),
               const SizedBox(width: 8),
@@ -217,7 +218,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => _pick('video'),
                   icon: const Icon(Icons.videocam_outlined, size: 18),
-                  label: const Text('Video'),
+                  label: Text(AppLocalizations.of(context).video),
                 ),
               ),
               const SizedBox(width: 8),
@@ -226,7 +227,7 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
                   onPressed: _toggleRecord,
                   style: _recording ? OutlinedButton.styleFrom(foregroundColor: AppColors.error) : null,
                   icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_none_rounded, size: 18),
-                  label: Text(_recording ? 'Durdur' : 'Ses'),
+                  label: Text(_recording ? AppLocalizations.of(context).stopLabel : AppLocalizations.of(context).voiceLabel),
                 ),
               ),
             ],
@@ -278,7 +279,12 @@ class _CapsuleEditorScreenState extends ConsumerState<CapsuleEditorScreen> {
             LinearProgressIndicator(value: _progress, minHeight: 4, borderRadius: BorderRadius.circular(4)),
             const SizedBox(height: 12),
           ],
-          GradientButton(label: 'Kapsülü Kilitle', icon: Icons.lock_rounded, onPressed: _lock, loading: _saving),
+          GradientButton(
+            label: AppLocalizations.of(context).lockCapsule,
+            icon: Icons.lock_rounded,
+            onPressed: _lock,
+            loading: _saving,
+          ),
         ],
       ),
     );

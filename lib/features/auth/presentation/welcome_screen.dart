@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/visal_logo.dart';
+import '../../../l10n/gen/app_localizations.dart';
 
 /// Açılış ekranı: sinematik gün batımı, VISAL sembolü ve "Başlayalım →".
 class WelcomeScreen extends ConsumerStatefulWidget {
@@ -38,6 +39,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final l = AppLocalizations.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -108,7 +110,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                       child: Column(
                         children: [
                           Text(
-                            'Sadece ikiniz için tasarlandı.',
+                            l.welcomeTagline,
                             textAlign: TextAlign.center,
                             style: context.text.bodyLarge?.copyWith(
                               color: AppColors.ivory.withValues(alpha: 0.92),
@@ -124,7 +126,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                           ),
                           const SizedBox(height: 34),
                           GradientButton(
-                            label: 'Başlayalım',
+                            label: l.start,
                             onPressed: () {
                               final seen = ref.read(preferencesProvider).onboardingSeen;
                               context.go(seen ? Routes.login : Routes.onboarding);

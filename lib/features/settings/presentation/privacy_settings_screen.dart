@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../profile/data/profile_repository.dart';
 import '../domain/user_settings.dart';
 
@@ -22,7 +23,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Gizlilik')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).privacyLabel)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -33,47 +34,47 @@ class PrivacySettingsScreen extends ConsumerWidget {
                 SwitchListTile(
                   value: privacy.showOnline,
                   onChanged: (v) => update(privacy.copyWith(showOnline: v)),
-                  title: const Text('Çevrimiçi durumu'),
-                  subtitle: const Text('Partnerin çevrimiçi olduğunu görebilir'),
+                  title: Text(AppLocalizations.of(context).onlineStatus),
+                  subtitle: Text(AppLocalizations.of(context).onlineStatusSub),
                 ),
                 SwitchListTile(
                   value: privacy.showLastSeen,
                   onChanged: (v) => update(privacy.copyWith(showLastSeen: v)),
-                  title: const Text('Son görülme'),
+                  title: Text(AppLocalizations.of(context).lastSeen),
                 ),
                 SwitchListTile(
                   value: privacy.readReceipts,
                   onChanged: (v) => update(privacy.copyWith(readReceipts: v)),
-                  title: const Text('Okundu bilgisi'),
-                  subtitle: const Text('Kapatırsan partnerinin okundu bilgisini de göremezsin'),
+                  title: Text(AppLocalizations.of(context).readReceipts),
+                  subtitle: Text(AppLocalizations.of(context).readReceiptsSub),
                 ),
                 SwitchListTile(
                   value: privacy.moodVisible,
                   onChanged: (v) => update(privacy.copyWith(moodVisible: v)),
-                  title: const Text('Ruh hali görünürlüğü'),
+                  title: Text(AppLocalizations.of(context).moodVisibility),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
-          Text('Bildirim içeriği', style: context.text.titleMedium),
+          Text(AppLocalizations.of(context).notifContent, style: context.text.titleMedium),
           const SizedBox(height: 10),
           VisalCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: RadioGroup<bool>(
               groupValue: privacy.notificationPreview,
               onChanged: (v) => update(privacy.copyWith(notificationPreview: v ?? true)),
-              child: const Column(
+              child: Column(
                 children: [
                   RadioListTile<bool>(
                     value: true,
-                    title: Text('Normal'),
-                    subtitle: Text('“Ayşe: Seni özledim ❤️”'),
+                    title: Text(AppLocalizations.of(context).notifNormal),
+                    subtitle: Text(AppLocalizations.of(context).notifNormalOrnek),
                   ),
                   RadioListTile<bool>(
                     value: false,
-                    title: Text('Gizli'),
-                    subtitle: Text('“VISAL — Yeni mesaj”'),
+                    title: Text(AppLocalizations.of(context).notifHidden),
+                    subtitle: Text(AppLocalizations.of(context).notifHiddenOrnek),
                   ),
                 ],
               ),
@@ -81,7 +82,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Tüm verileriniz yalnızca siz ve partneriniz tarafından erişilebilir; güvenlik kuralları üçüncü kişilerin erişimini sunucu tarafında engeller.',
+            AppLocalizations.of(context).privacyExplain,
             style: context.text.bodySmall,
           ),
         ],

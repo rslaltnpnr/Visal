@@ -7,6 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/pairing_repository.dart';
 import '../domain/pair_request.dart';
 
@@ -37,7 +38,7 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
   Future<void> _submit() async {
     final code = 'VISAL-${_code.text}';
     if (!PairingRepository.isValidCode(code)) {
-      context.showSnack('Kod VISAL-XXXXX biçiminde olmalı');
+      context.showSnack(AppLocalizations.of(context).invalidCodeFormat);
       return;
     }
     setState(() => _loading = true);
@@ -61,11 +62,12 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final outgoing = ref.watch(outgoingPairRequestProvider).value;
     final rejected = _sent && outgoing?.status == PairRequestStatus.rejected;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Partnerimin Kodu')),
+      appBar: AppBar(title: Text(l.pairingCodeTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -75,20 +77,19 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
               EmptyState(
                 icon: Icons.hourglass_top_rounded,
                 emoji: '💌',
-                title: 'İsteğin gönderildi',
-                message:
-                    '${outgoing?.toName ?? 'Partnerin'} onayladığında ikinize ait alan otomatik olarak açılacak.',
+                title: l.requestSent,
+                message: l.requestSentBody(outgoing?.toName ?? l.partner),
               ),
             ] else ...[
               Text(
-                'Partnerinin paylaştığı kodu gir.',
+                l.enterPartnerCode,
                 style: context.text.bodyMedium?.copyWith(color: context.palette.textSecondary),
               ),
               if (rejected) ...[
                 const SizedBox(height: 16),
                 VisalCard(
                   child: Text(
-                    'İstek reddedildi. Kodu kontrol edip tekrar deneyebilirsin.',
+                    l.requestRejected,
                     style: context.text.bodyMedium,
                   ),
                 ),

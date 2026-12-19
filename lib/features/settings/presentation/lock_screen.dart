@@ -8,6 +8,7 @@ import '../../../core/services/app_lock_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/visal_logo.dart';
+import '../../../l10n/gen/app_localizations.dart';
 
 class AppLockState {
   const AppLockState({this.enabled = false, this.biometric = false, this.kind = BiometricKind.none});
@@ -145,16 +146,16 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 const VisalMark(size: 72),
                 const SizedBox(height: 22),
                 Text(
-                  'VISAL kilitli',
+                  AppLocalizations.of(context).appLocked,
                   style: context.text.headlineSmall?.copyWith(color: AppColors.ivory),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   waiting
-                      ? 'Çok fazla hatalı deneme. Biraz bekleyin.'
+                      ? AppLocalizations.of(context).tooManyAttempts
                       : _error
-                          ? 'PIN hatalı, tekrar deneyin'
-                          : 'Devam etmek için PIN\'inizi girin',
+                          ? AppLocalizations.of(context).wrongPin
+                          : AppLocalizations.of(context).enterPin,
                   style: context.text.bodyMedium?.copyWith(
                     color: _error ? AppColors.rose : AppColors.ivory.withValues(alpha: 0.7),
                   ),

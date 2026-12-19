@@ -60,6 +60,11 @@ android/key.properties
 *.jks
 *.keystore
 
+# Tanıtım için üretilen geçici video kareleri
+tool/frames/
+tool/ad-frames/
+tool/ad-frames-en/
+
 # Firebase yapılandırma dosyaları (flutterfire configure üretir; gizli değildir ama projeye özeldir)
 # android/app/google-services.json
 # ios/Runner/GoogleService-Info.plist

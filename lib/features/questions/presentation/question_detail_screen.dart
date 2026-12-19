@@ -7,7 +7,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/questions_repository.dart';
+import 'question_labels.dart';
 
 /// Cevaplar karşılıklıdır: iki taraf da cevaplamadan partnerin cevabı açılmaz.
 class QuestionDetailScreen extends ConsumerStatefulWidget {
@@ -58,13 +60,13 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
       body: AsyncView(
         value: question,
         data: (q) {
-          if (q == null) return const EmptyState(icon: Icons.help_outline, title: 'Soru bulunamadı');
+          if (q == null) return EmptyState(icon: Icons.help_outline, title: AppLocalizations.of(context).questionNotFound);
           final partnerAnswered = q.answered(pid);
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
             children: [
               Text(
-                '${q.category.emoji} ${q.category.label}'.toUpperCase(),
+                '${q.category.emoji} ${questionCategoryLabel(AppLocalizations.of(context), q.category)}'.toUpperCase(),
                 style: context.text.labelSmall?.copyWith(color: AppColors.mauve, letterSpacing: 1.2),
               ),
               const SizedBox(height: 12),
@@ -77,8 +79,8 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                   maxLines: 10,
                   maxLength: 1000,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'İçinden geldiği gibi yaz…',
+                  decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context).answerHint,
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -90,8 +92,8 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                     Expanded(
                       child: Text(
                         partnerAnswered
-                            ? '$partnerName cevapladı. Sen de paylaşınca cevaplar açılacak.'
-                            : 'Cevabın, $partnerName da cevaplayana kadar gizli kalır.',
+                            ? AppLocalizations.of(context).partnerAnsweredUnlock(partnerName)
+                            : AppLocalizations.of(context).answerHiddenUntilPartner(partnerName),
                         style: context.text.bodySmall,
                       ),
                     ),
@@ -99,14 +101,14 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                 ),
                 const SizedBox(height: 20),
                 PrimaryButton(
-                  label: 'Cevabını Paylaş',
+                  label: AppLocalizations.of(context).shareYourAnswer,
                   icon: Icons.arrow_forward_rounded,
                   onPressed: _send,
                   loading: _sending,
                 ),
               ] else ...[
                 _AnswerCard(
-                  name: 'Sen',
+                  name: AppLocalizations.of(context).you,
                   photo: me?.photoUrl,
                   fullName: me?.name ?? '',
                   text: mine.text,
@@ -139,7 +141,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Text(
-                                  '$partnerName henüz cevaplamadı. Cevapladığında burada açılacak.',
+                                  AppLocalizations.of(context).partnerNotAnswered(partnerName),
                                   style: context.text.bodyMedium,
                                 ),
                               ),

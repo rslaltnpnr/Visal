@@ -7,16 +7,17 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/security/e2ee_keys.dart';
-
 import '../../../core/router/routes.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/preferences_service.dart';
 import '../../../core/services/presence_service.dart';
 import '../../../core/services/update_service.dart';
+import '../../../core/widgets/guncelleme_diyalogu.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/data/auth_repository.dart';
 import 'lock_screen.dart';
 
@@ -25,7 +26,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Ayarlar')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context).settingsTitle)),
         body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 40), children: const [SettingsList()]),
       );
 }
@@ -55,26 +56,26 @@ class SettingsList extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Text('Ayarlar', style: context.text.titleLarge),
+          child: Text(AppLocalizations.of(context).settingsTitle, style: context.text.titleLarge),
         ),
         VisalCard(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              tile(Icons.notifications_none_rounded, 'Bildirimler', Routes.settingsNotifications),
-              tile(Icons.shield_outlined, 'Gizlilik', Routes.settingsPrivacy),
+              tile(Icons.notifications_none_rounded, AppLocalizations.of(context).notificationsLabel, Routes.settingsNotifications),
+              tile(Icons.shield_outlined, AppLocalizations.of(context).privacyLabel, Routes.settingsPrivacy),
               tile(
                 Icons.dark_mode_outlined,
-                'Tema',
+                AppLocalizations.of(context).themeLabel,
                 Routes.settingsTheme,
                 value: switch (themeMode) {
-                  ThemeMode.system => 'Sistem',
-                  ThemeMode.light => 'Açık',
-                  ThemeMode.dark => 'Koyu',
+                  ThemeMode.system => AppLocalizations.of(context).themeSystem,
+                  ThemeMode.light => AppLocalizations.of(context).themeLight,
+                  ThemeMode.dark => AppLocalizations.of(context).themeDark,
                 },
               ),
-              tile(Icons.fingerprint_rounded, 'Uygulama kilidi', Routes.settingsLock,
-                  value: (lock?.enabled ?? false) ? 'Açık' : 'Kapalı'),
+              tile(Icons.fingerprint_rounded, AppLocalizations.of(context).appLockLabel, Routes.settingsLock,
+                  value: (lock?.enabled ?? false) ? AppLocalizations.of(context).onLabel : AppLocalizations.of(context).offLabel),
             ],
           ),
         ),
@@ -83,12 +84,12 @@ class SettingsList extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              tile(Icons.people_outline_rounded, 'Partner yönetimi', Routes.settingsPartner),
-              tile(Icons.person_outline_rounded, 'Hesap', Routes.settingsAccount),
+              tile(Icons.people_outline_rounded, AppLocalizations.of(context).partnerManagement, Routes.settingsPartner),
+              tile(Icons.person_outline_rounded, AppLocalizations.of(context).accountLabel, Routes.settingsAccount),
               ListTile(
                 leading: const SoftIcon(Icons.chat_bubble_outline_rounded, size: 36),
-                title: Text('Geri bildirim', style: context.text.bodyLarge),
-                subtitle: Text('Beta hakkında ne düşünüyorsun?', style: context.text.labelMedium),
+                title: Text(AppLocalizations.of(context).feedbackTitle, style: context.text.bodyLarge),
+                subtitle: Text(AppLocalizations.of(context).feedbackSubtitle, style: context.text.labelMedium),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                 onTap: () async {
                   final uri = Uri(
@@ -102,21 +103,21 @@ class SettingsList extends ConsumerWidget {
                   final ok = await launchUrl(uri);
                   if (!ok && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('E-posta uygulaması açılamadı. Bize admin@rslaltnpnr.com.tr adresinden yazabilirsin.')),
+                      SnackBar(content: Text(AppLocalizations.of(context).emailOpenFailed)),
                     );
                   }
                 },
               ),
               ListTile(
                 leading: const SoftIcon(Icons.system_update_alt_rounded, size: 36),
-                title: Text('Güncellemeler', style: context.text.bodyLarge),
+                title: Text(AppLocalizations.of(context).updatesTitle, style: context.text.bodyLarge),
                 trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                 onTap: () => guncellemeKontrol(context, ref),
               ),
               ListTile(
                 leading: const SoftIcon(Icons.lock_outline_rounded, size: 36),
-                title: Text('Şifreleme anahtarları', style: context.text.bodyLarge),
-                subtitle: Text('Uçtan uca şifreleme için anahtar paylaşımı', style: context.text.labelMedium),
+                title: Text(AppLocalizations.of(context).e2eeKeysTitle, style: context.text.bodyLarge),
+                subtitle: Text(AppLocalizations.of(context).e2eeKeysSubtitle, style: context.text.labelMedium),
                 trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                 onTap: () => sifrelemeAnahtarlari(context, ref),
               ),
@@ -128,9 +129,12 @@ class SettingsList extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: ListTile(
             leading: const SoftIcon(Icons.logout_rounded, size: 36, color: AppColors.error),
-            title: Text('Çıkış yap', style: context.text.bodyLarge?.copyWith(color: AppColors.error)),
+            title: Text(AppLocalizations.of(context).signOut, style: context.text.bodyLarge?.copyWith(color: AppColors.error)),
             onTap: () async {
-              final ok = await context.confirm(title: 'Çıkış yapılsın mı?', confirmLabel: 'Çıkış yap');
+              final ok = await context.confirm(
+                title: AppLocalizations.of(context).signOutConfirm,
+                confirmLabel: AppLocalizations.of(context).signOut,
+              );
               if (!ok) return;
               await ref.read(presenceServiceProvider).signOut();
               await ref.read(notificationServiceProvider).unregister();
@@ -141,8 +145,18 @@ class SettingsList extends ConsumerWidget {
         const SizedBox(height: 24),
         Center(
           child: Text(
-            'VISAL · İkinize ait bir dünya.',
+            AppLocalizations.of(context).appTagline,
             style: context.text.labelSmall,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Center(
+          child: Text(
+            switch (ref.watch(uygulamaSurumuProvider).value) {
+              final bilgi? => 'v${bilgi.version} · build ${bilgi.buildNumber}',
+              _ => '',
+            },
+            style: context.text.labelSmall?.copyWith(color: AppColors.lavenderGrey),
           ),
         ),
       ],
@@ -150,7 +164,7 @@ class SettingsList extends ConsumerWidget {
   }
 }
 
-/// GitHub Releases'te yeni sürüm var mı diye bakar; varsa indirme sayfasını açar.
+/// GitHub Releases'te yeni sürüm var mı diye bakar; varsa indirme penceresini açar.
 Future<void> guncellemeKontrol(BuildContext context, WidgetRef ref) async {
   final bilgi = await ref.read(updateServiceProvider).kontrol();
   if (!context.mounted) return;
@@ -160,29 +174,7 @@ Future<void> guncellemeKontrol(BuildContext context, WidgetRef ref) async {
     );
     return;
   }
-  final indir = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text('Yeni sürüm: ${bilgi.etiket}'),
-      content: SingleChildScrollView(
-        child: Text(bilgi.notlar.isEmpty ? 'Yeni sürüm hazır.' : bilgi.notlar),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Sonra')),
-        FilledButton(
-          onPressed: () => Navigator.pop(c, true),
-          child: Text('İndir (${bilgi.boyutMb} MB)'),
-        ),
-      ],
-    ),
-  );
-  if (indir != true) return;
-  final ok = await launchUrl(Uri.parse(bilgi.apkUrl), mode: LaunchMode.externalApplication);
-  if (!ok && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('İndirme sayfası açılamadı.')),
-    );
-  }
+  await guncellemeDiyalogu(context, bilgi);
 }
 
 /// Uçtan uca şifreleme anahtarlarının paylaşım ekranı.

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../core/utils/date_x.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/media_viewer.dart';
@@ -68,7 +69,7 @@ class MessageBubble extends StatelessWidget {
           Icon(Icons.block_rounded, size: 15, color: fg.withValues(alpha: 0.5)),
           const SizedBox(width: 6),
           Text(
-            'Bu mesaj silindi',
+            AppLocalizations.of(context).messageDeleted,
             style: TextStyle(color: fg.withValues(alpha: 0.6), fontStyle: FontStyle.italic, fontSize: 14),
           ),
         ],
@@ -123,7 +124,7 @@ class MessageBubble extends StatelessWidget {
             _ReplyQuote(
               reply: m.replyTo!,
               isMine: isMine,
-              authorLabel: m.replyTo!.senderId == myUid ? 'Sen' : partnerName,
+              authorLabel: m.replyTo!.senderId == myUid ? AppLocalizations.of(context).you : partnerName,
               onTap: () => onTapReply(m.replyTo!.id),
             ),
           if (isMedia)
@@ -333,7 +334,7 @@ class _FileBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    media?.name ?? 'Dosya',
+                    media?.name ?? AppLocalizations.of(context).file,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 14),
@@ -414,7 +415,7 @@ class _Meta extends StatelessWidget {
           const SizedBox(width: 3),
         ],
         if (message.editedAt != null && !message.deletedForAll)
-          Text('düzenlendi · ', style: TextStyle(fontSize: 10.5, color: color)),
+          Text('${AppLocalizations.of(context).edited} · ', style: TextStyle(fontSize: 10.5, color: color)),
         Text(message.createdAt.hm, style: TextStyle(fontSize: 11, color: color)),
         if (isMine && !message.deletedForAll) ...[
           const SizedBox(width: 4),

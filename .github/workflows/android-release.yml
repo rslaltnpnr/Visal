@@ -115,13 +115,13 @@ jobs:
           [ -n "$TENOR_API_KEY" ] && ARGS+=("--dart-define=TENOR_API_KEY=$TENOR_API_KEY")
           [ -n "$GIPHY_API_KEY" ] && ARGS+=("--dart-define=GIPHY_API_KEY=$GIPHY_API_KEY")
           while IFS= read -r d; do if [ -n "$d" ]; then ARGS+=("$d"); fi; done <<< "${FIREBASE_DEFINES:-}"
-          flutter build apk --release "${ARGS[@]}"
+          flutter build apk --release --build-number ${{ github.run_number }} "${ARGS[@]}"
 
       - name: APK'yı adlandır
         id: apk
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          NAME="VISAL-${VERSION}-build${{ github.run_number }}.apk"
+          NAME="Visal-beta-${{ github.run_number }}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "tag=v${VERSION}-build${{ github.run_number }}" >> "$GITHUB_OUTPUT"
@@ -135,7 +135,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.apk.outputs.tag }}
-          name: VISAL ${{ steps.apk.outputs.tag }}
+          name: Visal beta · build ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ github.ref != 'refs/heads/main' }}
           files: ${{ steps.apk.outputs.name }}

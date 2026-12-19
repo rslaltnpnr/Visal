@@ -6,6 +6,7 @@ import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/preferences_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import 'lock_screen.dart';
 
 class AppLockSettingsScreen extends ConsumerWidget {
@@ -16,14 +17,14 @@ class AppLockSettingsScreen extends ConsumerWidget {
     final state = ref.watch(appLockControllerProvider);
     final prefs = ref.watch(preferencesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Uygulama Kilidi')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).appLockTitle)),
       body: AsyncView(
         value: state,
         data: (s) {
           final bioLabel = switch (s.kind) {
-            BiometricKind.face => 'Face ID',
-            BiometricKind.fingerprint => 'Parmak izi',
-            BiometricKind.none => 'Biyometrik',
+            BiometricKind.face => AppLocalizations.of(context).faceIdLabel,
+            BiometricKind.fingerprint => AppLocalizations.of(context).fingerprintLabel,
+            BiometricKind.none => AppLocalizations.of(context).biometricLabel,
           };
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
@@ -34,8 +35,8 @@ class AppLockSettingsScreen extends ConsumerWidget {
                   children: [
                     SwitchListTile(
                       value: s.enabled,
-                      title: const Text('PIN ile kilitle'),
-                      subtitle: const Text('Uygulama açılırken 4 haneli PIN iste'),
+                      title: Text(AppLocalizations.of(context).pinLock),
+                      subtitle: Text(AppLocalizations.of(context).pinLockSub),
                       onChanged: (v) async {
                         if (v) {
                           final pin = await Navigator.of(context).push<String>(
@@ -50,15 +51,15 @@ class AppLockSettingsScreen extends ConsumerWidget {
                     if (s.enabled && s.kind != BiometricKind.none)
                       SwitchListTile(
                         value: s.biometric,
-                        title: Text('$bioLabel ile aç'),
+                        title: Text(AppLocalizations.of(context).openWithBio(bioLabel)),
                         onChanged: (v) async {
                           final ok = await ref.read(appLockControllerProvider.notifier).setBiometric(v);
-                          if (!ok && context.mounted) context.showSnack('Doğrulama başarısız');
+                          if (!ok && context.mounted) context.showSnack(AppLocalizations.of(context).verifyFailed);
                         },
                       ),
                     if (s.enabled)
                       ListTile(
-                        title: const Text('PIN\'i değiştir'),
+                        title: Text(AppLocalizations.of(context).changePin),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () async {
                           final pin = await Navigator.of(context).push<String>(
@@ -72,7 +73,7 @@ class AppLockSettingsScreen extends ConsumerWidget {
               ),
               if (s.enabled) ...[
                 const SizedBox(height: 20),
-                Text('Otomatik kilit', style: context.text.titleMedium),
+                Text(AppLocalizations.of(context).autoLock, style: context.text.titleMedium),
                 const SizedBox(height: 10),
                 VisalCard(
                   padding: const EdgeInsets.symmetric(vertical: 6),
@@ -83,11 +84,11 @@ class AppLockSettingsScreen extends ConsumerWidget {
                         await prefs.setLockTimeoutSeconds(v ?? 30);
                         setState(() {});
                       },
-                      child: const Column(
+                      child: Column(
                         children: [
-                          RadioListTile<int>(value: 0, title: Text('Hemen')),
-                          RadioListTile<int>(value: 30, title: Text('30 saniye sonra')),
-                          RadioListTile<int>(value: 300, title: Text('5 dakika sonra')),
+                          RadioListTile<int>(value: 0, title: Text(AppLocalizations.of(context).immediately)),
+                          RadioListTile<int>(value: 30, title: Text(AppLocalizations.of(context).after30)),
+                          RadioListTile<int>(value: 300, title: Text(AppLocalizations.of(context).after5min)),
                         ],
                       ),
                     ),
@@ -151,10 +152,17 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
         child: Column(
           children: [
             const Spacer(),
-            Text(_confirming ? 'PIN\'i tekrar gir' : 'Yeni PIN belirle', style: context.text.headlineSmall),
+            Text(
+              _confirming
+                  ? AppLocalizations.of(context).reenterPin
+                  : AppLocalizations.of(context).setNewPin,
+              style: context.text.headlineSmall,
+            ),
             const SizedBox(height: 8),
             Text(
-              _error ? 'PIN\'ler eşleşmedi, baştan dene' : '4 haneli bir PIN seç',
+              _error
+                  ? AppLocalizations.of(context).pinsDontMatch
+                  : AppLocalizations.of(context).choose4Pin,
               style: context.text.bodyMedium?.copyWith(color: context.palette.textSecondary),
             ),
             const SizedBox(height: 28),

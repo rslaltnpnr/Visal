@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/visal_logo.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/pairing_repository.dart';
 import '../domain/pair_request.dart';
@@ -47,6 +48,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     listenIncoming();
     final user = ref.watch(currentUserProvider).value;
     final outgoing = ref.watch(outgoingPairRequestProvider).value;
@@ -73,21 +75,20 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
                   const Spacer(),
                   TextButton(
                     onPressed: () => ref.read(authRepositoryProvider).signOut(),
-                    child: const Text('Çıkış yap'),
+                    child: Text(l.signOut),
                   ),
                 ],
               ),
               const SizedBox(height: 40),
               Text(
-                'Merhaba${user != null ? ' ${user.firstName}' : ''},',
+                user != null ? l.pairGreeting(user.firstName) : l.pairGreetingEmpty,
                 style: context.text.titleMedium?.copyWith(color: context.palette.textSecondary),
               ),
               const SizedBox(height: 8),
-              Text('İkinize ait alanı oluştur.', style: context.text.displaySmall),
+              Text(l.pairHeadline, style: context.text.displaySmall),
               const SizedBox(height: 12),
               Text(
-                'VISAL\'da her kullanıcı yalnızca bir partnerle eşleşir. '
-                'Eşleştiğinizde yalnızca ikinizin erişebildiği özel bir alan oluşur.',
+                l.pairExplain,
                 style: context.text.bodyMedium?.copyWith(color: context.palette.textSecondary),
               ),
               const SizedBox(height: 32),
@@ -97,8 +98,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
               ],
               _OptionCard(
                 icon: Icons.qr_code_2_rounded,
-                title: 'Davet Kodu Oluştur',
-                subtitle: 'Kodunu veya QR\'ını partnerinle paylaş.',
+                title: l.createInvite,
+                subtitle: l.shareCodeSubtitle,
                 gradient: AppColors.chatPlumTile,
                 dark: true,
                 onTap: () => context.push(Routes.pairingInvite),
@@ -106,8 +107,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen>
               const SizedBox(height: 14),
               _OptionCard(
                 icon: Icons.keyboard_alt_outlined,
-                title: 'Partnerimin Kodunu Gir',
-                subtitle: 'VISAL-XXXXX kodunu yaz ya da QR\'ı tara.',
+                title: l.enterPartnerCodeTitle,
+                subtitle: l.enterCodeSubtitle,
                 gradient: AppColors.roseTile,
                 onTap: () => context.push(Routes.pairingEnter),
               ),

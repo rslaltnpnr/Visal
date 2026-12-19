@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/auth_repository.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -44,9 +45,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return AuthScaffold(
-      title: 'Şifreni sıfırla',
-      subtitle: 'E-posta adresine bir sıfırlama bağlantısı göndereceğiz.',
+      title: l.forgotTitle,
+      subtitle: l.forgotSubtitle,
       children: [
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
@@ -57,15 +59,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     children: [
                       const Icon(Icons.mark_email_read_outlined, size: 40, color: AppColors.success),
                       const SizedBox(height: 14),
-                      Text('Bağlantı gönderildi', style: context.text.titleMedium),
+                      Text(l.linkSent, style: context.text.titleMedium),
                       const SizedBox(height: 6),
                       Text(
-                        '${_email.text.trim()} adresine gelen bağlantı ile yeni şifreni belirleyebilirsin.',
+                        l.linkSentBody(_email.text.trim()),
                         textAlign: TextAlign.center,
                         style: context.text.bodyMedium?.copyWith(color: context.palette.textSecondary),
                       ),
                       const SizedBox(height: 18),
-                      PrimaryButton(label: 'Girişe dön', onPressed: () => context.pop()),
+                      PrimaryButton(label: l.backToLogin, onPressed: () => context.pop()),
                     ],
                   ),
                 )
@@ -79,10 +81,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                         autofillHints: const [AutofillHints.email],
                         validator: Validators.email,
                         onFieldSubmitted: (_) => _submit(),
-                        decoration: const InputDecoration(labelText: 'E-posta'),
+                        decoration: InputDecoration(labelText: l.email),
                       ),
                       const SizedBox(height: 24),
-                      PrimaryButton(label: 'Bağlantı Gönder', onPressed: _submit, loading: _loading),
+                      PrimaryButton(label: l.sendLink, onPressed: _submit, loading: _loading),
                     ],
                   ),
                 ),

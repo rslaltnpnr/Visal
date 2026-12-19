@@ -11,6 +11,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../memories/data/memories_repository.dart';
+import '../../memories/domain/memory.dart';
 import '../data/chat_repository.dart';
 import '../domain/message.dart';
 import 'chat_controller.dart';
@@ -35,6 +38,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _highlight;
   final _markedSeen = <String>{};
   bool _visible = false;
+  final _aramaKontrol = TextEditingController();
+  bool _arama = false;
 
   @override
   void initState() {
@@ -45,6 +50,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _aramaKontrol.dispose();
     super.dispose();
   }
 
@@ -108,7 +114,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         });
       case MessageAction.copy:
         await Clipboard.setData(ClipboardData(text: m.text ?? ''));
-        if (mounted) context.showSnack('Kopyalandı');
+        if (mounted) context.showSnack(AppLocalizations.of(context).copied);
       case MessageAction.edit:
         setState(() {
           _replyTo = null;
@@ -123,15 +129,63 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       case MessageAction.deleteForAll:
         if (!mounted) return;
         final ok = await context.confirm(
-          title: 'Herkesten silinsin mi?',
-          message: 'Bu mesaj ikiniz için de kaldırılacak.',
-          confirmLabel: 'Sil',
+          title: AppLocalizations.of(context).deleteForAllTitle,
+          message: AppLocalizations.of(context).deleteForAllBody,
+          confirmLabel: AppLocalizations.of(context).delete,
           destructive: true,
         );
         if (ok) await _guard(() => _repo.deleteForEveryone(m.id));
+      case MessageAction.aniyaEkle:
+        await _aniyaEkle(m);
       case null:
         break;
     }
+  }
+
+  /// Bir mesajdaki medyayı anılara ekler (yeniden yükleme yapmadan, aynı dosyayı kullanır).
+  Future<void> _aniyaEkle(Message m) async {
+    final medya = m.media;
+    if (medya == null) return;
+    final baslik = TextEditingController(
+      text: (m.text?.isNotEmpty ?? false) ? m.text : AppLocalizations.of(context).chatMemoryTitle,
+    );
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(AppLocalizations.of(c).addToMemoryTitle),
+        content: TextField(
+          controller: baslik,
+          autofocus: true,
+          maxLength: 60,
+          decoration: InputDecoration(labelText: AppLocalizations.of(c).memoryTitleLabel),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(AppLocalizations.of(c).cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(AppLocalizations.of(c).add)),
+        ],
+      ),
+    );
+    final ad = baslik.text.trim();
+    baslik.dispose();
+    if (onay != true) return;
+    final repo = ref.read(memoriesRepositoryProvider);
+    await _guard(() async {
+      final id = repo.newId();
+      await repo.save(
+        id: id,
+        memory: Memory(
+          id: id,
+          createdBy: ref.read(currentUidProvider)!,
+          title: ad.isEmpty ? AppLocalizations.of(context).chatMemoryTitle : ad,
+          description: AppLocalizations.of(context).addedFromChat,
+          date: m.createdAt,
+          media: [medya],
+        ),
+        newMedia: const [],
+        isNew: true,
+      );
+      if (mounted) context.showSnack(AppLocalizations.of(context).addedToMemories);
+    });
   }
 
   Future<void> _scrollTo(String id) async {
@@ -158,7 +212,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       );
       await Future<void>.delayed(const Duration(milliseconds: 30));
     }
-    if (mounted) context.showSnack('Mesaj bulunamadı');
+    if (mounted) context.showSnack(AppLocalizations.of(context).messageNotFound);
   }
 
   @override
@@ -178,11 +232,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _markSeen(state.messages));
 
     final messages = state.messages;
-    final itemCount = outbox.length + messages.length + (state.hasMore ? 1 : 0);
+    // Arama yalnızca yüklenmiş (cihazda çözülmüş) mesajlarda yapılır - E2EE
+    // yüzünden sunucu metni arayamaz.
+    final aranan = _aramaKontrol.text.trim().toLowerCase();
+    final gosterilen = _arama && aranan.isNotEmpty
+        ? messages.where((m) => (m.text ?? m.preview).toLowerCase().contains(aranan)).toList()
+        : messages;
+    final itemCount = (_arama ? 0 : outbox.length) + gosterilen.length + (state.hasMore && !_arama ? 1 : 0);
 
     return Scaffold(
       backgroundColor: context.palette.chatBackground,
-      appBar: _ChatAppBar(partnerName: partnerName),
+      appBar: _ChatAppBar(
+        partnerName: partnerName,
+        onSearch: () => setState(() {
+          _arama = !_arama;
+          if (!_arama) _aramaKontrol.clear();
+        }),
+      ),
       body: Column(
         children: [
           if (pinned != null)
@@ -191,15 +257,41 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onTap: () => _scrollTo(pinned.id),
               onUnpin: () => _guard(() => _repo.setPinned(pinned.id, false)),
             ),
+          if (_arama)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: TextField(
+                controller: _aramaKontrol,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: AppLocalizations.of(context).searchMessages,
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  suffixIcon: IconButton(
+                    tooltip: AppLocalizations.of(context).close,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () => setState(() {
+                      _arama = false;
+                      _aramaKontrol.clear();
+                    }),
+                  ),
+                ),
+              ),
+            ),
           Expanded(
             child: !state.initialized
                 ? const LoadingView()
-                : messages.isEmpty && outbox.isEmpty
+                : gosterilen.isEmpty && outbox.isEmpty
                     ? EmptyState(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        emoji: '💌',
-                        title: 'İlk mesajı sen yaz',
-                        message: 'Burası yalnızca ikinize ait. Sıcak bir “merhaba” ile başlayın.',
+                        icon: _arama ? Icons.search_off_rounded : Icons.chat_bubble_outline_rounded,
+                        emoji: _arama ? null : '💌',
+                        title: _arama && aranan.isNotEmpty
+                            ? AppLocalizations.of(context).messageNotFound
+                            : AppLocalizations.of(context).firstMessageTitle,
+                        message: _arama && aranan.isNotEmpty
+                            ? AppLocalizations.of(context).searchLoadedOnly
+                            : AppLocalizations.of(context).firstMessageBody,
                       )
                     : ListView.builder(
                         controller: _scroll,
@@ -211,8 +303,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           if (index < outbox.length) {
                             return _UploadTile(item: outbox[outbox.length - 1 - index]);
                           }
-                          final i = index - outbox.length;
-                          if (i >= messages.length) {
+                          final i = index - (_arama ? 0 : outbox.length);
+                          if (i >= gosterilen.length) {
                             return const Padding(
                               padding: EdgeInsets.all(16),
                               child: Center(
@@ -220,9 +312,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               ),
                             );
                           }
-                          final m = messages[i];
-                          final older = i + 1 < messages.length ? messages[i + 1] : null;
-                          final newer = i > 0 ? messages[i - 1] : null;
+                          final m = gosterilen[i];
+                          final older = i + 1 < gosterilen.length ? gosterilen[i + 1] : null;
+                          final newer = i > 0 ? gosterilen[i - 1] : null;
                           final showDay = older == null || !older.createdAt.isSameDay(m.createdAt);
                           final grouped = newer != null &&
                               newer.senderId == m.senderId &&
@@ -268,7 +360,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           Composer(
             replyTo: _replyTo,
             editing: _editing,
-            replyAuthor: _replyTo == null ? '' : (_replyTo!.senderId == uid ? 'Kendine' : partnerName),
+            replyAuthor: _replyTo == null ? '' : (_replyTo!.senderId == uid ? AppLocalizations.of(context).yourself : partnerName),
             callbacks: ComposerCallbacks(
               onSendText: (text) {
                 final reply = _replyRef;
@@ -324,17 +416,18 @@ class _QuickToggle extends StatelessWidget {
           child: SwitchListTile(
             value: value,
             onChanged: onChanged,
-            title: const Text('Hızlı mesajlar'),
-            subtitle: const Text('Sohbetin altında sevgi kısayollarını göster'),
+            title: Text(AppLocalizations.of(context).quickMessagesTitle),
+            subtitle: Text(AppLocalizations.of(context).quickMessagesSubtitle),
           ),
         ),
       );
 }
 
 class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const _ChatAppBar({required this.partnerName});
+  const _ChatAppBar({required this.partnerName, required this.onSearch});
 
   final String partnerName;
+  final VoidCallback onSearch;
 
   @override
   Size get preferredSize => const Size.fromHeight(68);
@@ -344,7 +437,7 @@ class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final partner = ref.watch(partnerProfileProvider);
     final presence = ref.watch(partnerPresenceProvider).value ?? const PresenceState();
     final status = presence.typing
-        ? 'yazıyor…'
+        ? '${AppLocalizations.of(context).typing}…'
         : presence.online
             ? 'çevrimiçi'
             : lastSeenLabel(presence.lastSeen);
@@ -395,6 +488,11 @@ class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
+        IconButton(
+          tooltip: 'Mesajlarda ara',
+          onPressed: onSearch,
+          icon: const Icon(Icons.search_rounded),
+        ),
         Builder(
           builder: (ctx) => IconButton(
             tooltip: 'Sohbet ayarları',

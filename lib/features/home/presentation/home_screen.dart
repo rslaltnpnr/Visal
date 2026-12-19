@@ -6,14 +6,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/security/e2ee_keys.dart';
+import '../../../core/services/update_service.dart';
 import '../../../core/session/session_providers.dart';
-import '../../../core/theme/app_assets.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/guncelleme_diyalogu.dart';
+import '../../../core/theme/app_assets.dart';import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/visal_logo.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../calendar/data/plans_repository.dart';
 import '../../calendar/domain/plan_models.dart';
 import '../../memories/data/memories_repository.dart';
@@ -22,6 +24,8 @@ import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/cover_photo_sheet.dart';
 import '../../questions/data/questions_repository.dart';
 import '../../questions/domain/question.dart';
+import '../data/basarimlar.dart';
+import '../data/haftalik_ozet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -30,6 +34,14 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Eşleşince açık anahtarlar otomatik paylaşılır (uçtan uca şifreleme).
     ref.watch(e2eeSenkronProvider);
+    // Yeni sürüm varsa uygulama açılınca bir kez pop-up göster.
+    ref.listen(guncellemeProvider, (onceki, sonraki) {
+      final bilgi = sonraki.value;
+      if (bilgi == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) guncellemeDiyalogu(context, bilgi);
+      });
+    });
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -38,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(memoryCountProvider);
             ref.invalidate(eventCountProvider);
+            ref.invalidate(haftalikOzetProvider);
           },
           // Kartlar hero'nun üzerine taşar; tek Column içinde çizim sırası korunur.
           child: const SingleChildScrollView(
@@ -61,6 +74,9 @@ class HomeScreen extends ConsumerWidget {
                         SizedBox(height: 14),
                         _MoodCard(),
                         SizedBox(height: 14),
+                        _HaftalikOzetKarti(),
+                        SizedBox(height: 14),
+                        _BasarimKarti(),
                         _OnThisDay(),
                         _MoreCards(),
                       ],
@@ -117,6 +133,98 @@ class _RenderOverlapUp extends RenderProxyBox {
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.translateByDouble(0, -_by, 0, 1);
+}
+
+// ---------------------------------------------------------------------------
+// Haftalık özet
+// ---------------------------------------------------------------------------
+
+class _HaftalikOzetKarti extends ConsumerWidget {
+  const _HaftalikOzetKarti();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ozet = ref.watch(haftalikOzetProvider).value;
+    if (ozet == null || ozet.bos) return const SizedBox.shrink();
+    return VisalCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_graph_rounded, size: 18, color: AppColors.rose),
+              const SizedBox(width: 8),
+              Text(AppLocalizations.of(context).thisWeek, style: context.text.titleSmall),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _sayi(context, '${ozet.mesaj}', AppLocalizations.of(context).messagesShort),
+              _sayi(context, '${ozet.ani}', AppLocalizations.of(context).memoriesShort),
+              _sayi(context, '${ozet.plan}', AppLocalizations.of(context).plansShort),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sayi(BuildContext context, String deger, String etiket) => Expanded(
+        child: Column(
+          children: [
+            Text(deger, style: context.text.headlineSmall?.copyWith(color: AppColors.rose)),
+            Text(etiket, style: context.text.labelSmall),
+          ],
+        ),
+      );
+}
+
+// ---------------------------------------------------------------------------
+// Kilometre taşları
+// ---------------------------------------------------------------------------
+
+class _BasarimKarti extends ConsumerWidget {
+  const _BasarimKarti();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ozet = ref.watch(basarimlarProvider).value;
+    if (ozet == null || ozet.kazanilan == 0) return const SizedBox.shrink();
+    return VisalCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.workspace_premium_outlined, size: 18, color: AppColors.rose),
+              const SizedBox(width: 8),
+              Text(AppLocalizations.of(context).milestones, style: context.text.titleSmall),
+              const Spacer(),
+              Text('${ozet.kazanilan}/${ozet.liste.length}', style: context.text.labelMedium),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final b in ozet.liste)
+                if (b.kazanildi)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.rose.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text('${b.simge} ${b.ad}', style: context.text.labelSmall),
+                  ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -191,7 +299,7 @@ class _Hero extends ConsumerWidget {
                   Row(
                     children: [
                       Text(
-                        'Biz',
+                        AppLocalizations.of(context).we,
                         style: context.text.titleLarge?.copyWith(
                           color: AppColors.ivory,
                           fontWeight: FontWeight.w500,
@@ -209,7 +317,7 @@ class _Hero extends ConsumerWidget {
                     GestureDetector(
                       onTap: () => context.push(Routes.relationship),
                       child: Text(
-                        'Başlangıç tarihinizi ekleyin →',
+                        '${AppLocalizations.of(context).addStartDate} →',
                         style: context.text.headlineSmall?.copyWith(color: AppColors.ivory),
                       ),
                     ),
@@ -219,7 +327,7 @@ class _Hero extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'İkinize ait bir alan.',
+                          AppLocalizations.of(context).yourOwnSpace,
                           style: context.text.bodyLarge?.copyWith(
                             color: AppColors.ivory.withValues(alpha: 0.9),
                             letterSpacing: 3.2,
@@ -264,7 +372,7 @@ class _AnimatedDays extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: '  gündür birlikte',
+              text: '  ${AppLocalizations.of(context).daysTogetherShort}',
               style: context.text.headlineMedium?.copyWith(color: AppColors.ivory, fontWeight: FontWeight.w400),
             ),
           ],
@@ -319,7 +427,7 @@ class _SummaryCard extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Flexible(
                           child: Text(
-                            'İlişki Özetimiz',
+                            AppLocalizations.of(context).relationshipSummary,
                             style: context.text.titleMedium,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -336,18 +444,18 @@ class _SummaryCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Daha derin bağlar, daha güzel anlar. Birlikte büyüyen hikâyeniz her geçen gün daha özel.',
+                    AppLocalizations.of(context).relationshipSummaryText,
                     style: context.text.bodySmall?.copyWith(fontSize: 12.5, height: 1.5),
                   ),
                   const Spacer(),
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      _Stat(icon: Icons.favorite_rounded, value: formatThousands(days), label: 'Gündür birlikte'),
+                      _Stat(icon: Icons.favorite_rounded, value: formatThousands(days), label: AppLocalizations.of(context).daysTogether),
                       const _VDivider(),
-                      _Stat(icon: Icons.star_rounded, value: formatThousands(memories), label: 'Güzel anı'),
+                      _Stat(icon: Icons.star_rounded, value: formatThousands(memories), label: AppLocalizations.of(context).niceMoments),
                       const _VDivider(),
-                      _Stat(icon: Icons.people_outline_rounded, value: formatThousands(plans), label: 'Birlikte plan'),
+                      _Stat(icon: Icons.people_outline_rounded, value: formatThousands(plans), label: AppLocalizations.of(context).plansTogether),
                     ],
                   ),
                 ],
@@ -427,8 +535,8 @@ class _QuickAccess extends StatelessWidget {
       child: Column(
         children: [
           SectionHeader(
-            title: 'Hızlı Erişim',
-            actionLabel: 'Tümünü Gör',
+            title: AppLocalizations.of(context).quickAccess,
+            actionLabel: AppLocalizations.of(context).seeAll,
             onAction: () => _showAll(context),
             padding: const EdgeInsets.fromLTRB(8, 0, 0, 14),
           ),
@@ -436,32 +544,32 @@ class _QuickAccess extends StatelessWidget {
             children: [
               _QuickTile(
                 icon: Icons.chat_bubble_outline_rounded,
-                title: 'Sohbet',
-                subtitle: 'Daha yakın konuşun.',
+                title: AppLocalizations.of(context).chatTitle,
+                subtitle: AppLocalizations.of(context).chatSubtitle,
                 gradient: AppColors.chatPlumTile,
                 light: true,
                 onTap: () => context.go(Routes.chat),
               ),
               _QuickTile(
                 icon: Icons.photo_outlined,
-                title: 'Anılar',
-                subtitle: 'Güzel anılarınızı biriktirin.',
+                title: AppLocalizations.of(context).memoriesTitle,
+                subtitle: AppLocalizations.of(context).memoriesSubtitle,
                 gradient: AppColors.roseTile,
                 light: true,
                 onTap: () => context.go(Routes.memories),
               ),
               _QuickTile(
                 icon: Icons.calendar_today_outlined,
-                title: 'Takvim',
-                subtitle: 'Özel günlerinizi planlayın.',
+                title: AppLocalizations.of(context).calendarTitle,
+                subtitle: AppLocalizations.of(context).calendarSubtitle,
                 gradient: AppColors.mauveTile,
                 light: true,
                 onTap: () => context.go(Routes.plans),
               ),
               _QuickTile(
                 icon: Icons.favorite_border_rounded,
-                title: 'Sorular',
-                subtitle: 'Birbirinizi daha iyi tanıyın.',
+                title: AppLocalizations.of(context).questionsTitle,
+                subtitle: AppLocalizations.of(context).questionsSubtitle,
                 gradient: context.isDark
                     ? const LinearGradient(colors: [Color(0xFF3A2A38), Color(0xFF2E2230)])
                     : AppColors.ivoryTile,
@@ -476,20 +584,21 @@ class _QuickAccess extends StatelessWidget {
   }
 
   void _showAll(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final items = <(IconData, String, VoidCallback)>[
-      (Icons.chat_bubble_outline_rounded, 'Sohbet', () => context.go(Routes.chat)),
-      (Icons.photo_outlined, 'Anılar', () => context.go(Routes.memories)),
-      (Icons.calendar_today_outlined, 'Takvim', () => context.go(Routes.plans)),
-      (Icons.checklist_rounded, 'Görevler', () => context.go('${Routes.plans}?tab=tasks')),
-      (Icons.flag_outlined, 'Hedefler', () => context.go('${Routes.plans}?tab=goals')),
-      (Icons.favorite_border_rounded, 'Sorular', () => context.push(Routes.questions)),
-      (Icons.hourglass_bottom_rounded, 'Anı Kapsülü', () => context.push(Routes.capsules)),
-      (Icons.auto_stories_outlined, 'Hikâyemiz', () => context.push(Routes.story)),
+      (Icons.chat_bubble_outline_rounded, l.chatTitle, () => context.go(Routes.chat)),
+      (Icons.photo_outlined, l.memoriesTitle, () => context.go(Routes.memories)),
+      (Icons.calendar_today_outlined, l.calendarTitle, () => context.go(Routes.plans)),
+      (Icons.checklist_rounded, l.tasksTitle, () => context.go('${Routes.plans}?tab=tasks')),
+      (Icons.flag_outlined, l.goalsTitle, () => context.go('${Routes.plans}?tab=goals')),
+      (Icons.favorite_border_rounded, l.questionsTitle, () => context.push(Routes.questions)),
+      (Icons.hourglass_bottom_rounded, l.memoryCapsule, () => context.push(Routes.capsules)),
+      (Icons.auto_stories_outlined, l.ourStory, () => context.push(Routes.story)),
     ];
     showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SheetScaffold(
-        title: 'Tümü',
+        title: l.all,
         child: GridView.count(
           shrinkWrap: true,
           crossAxisCount: 4,
@@ -617,7 +726,9 @@ class _TodayQuestionCard extends ConsumerWidget {
     final both = question?.bothAnswered ?? false;
     final partner = ref.watch(partnerNameProvider);
 
-    final label = !answered ? 'Cevabını Paylaş' : (both ? 'Cevapları Gör' : 'Cevabın gönderildi');
+    final label = !answered
+        ? AppLocalizations.of(context).shareYourAnswer
+        : (both ? AppLocalizations.of(context).viewAnswers : AppLocalizations.of(context).answerSent);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.card),
@@ -662,7 +773,7 @@ class _TodayQuestionCard extends ConsumerWidget {
                       children: [
                         const Icon(Icons.wb_sunny_outlined, size: 20, color: AppColors.mauve),
                         const SizedBox(width: 8),
-                        Expanded(child: Text('Bugünün Sorusu', style: context.text.titleSmall)),
+                        Expanded(child: Text(AppLocalizations.of(context).questionOfTheDay, style: context.text.titleSmall)),
                         Icon(Icons.chevron_right_rounded, size: 20, color: context.palette.textPrimary),
                       ],
                     ),
@@ -673,7 +784,7 @@ class _TodayQuestionCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     if (answered && !both)
-                      Text('$partner cevapladığında cevaplar açılacak.', style: context.text.bodySmall),
+                      Text(AppLocalizations.of(context).answersUnlockWhenPartner(partner), style: context.text.bodySmall),
                     const Spacer(),
                     const SizedBox(height: 12),
                     PrimaryButton(
@@ -711,7 +822,7 @@ class _UpcomingCard extends ConsumerWidget {
             children: [
               Icon(Icons.calendar_today_outlined, size: 20, color: context.palette.textPrimary),
               const SizedBox(width: 8),
-              Expanded(child: Text('Yaklaşan', style: context.text.titleSmall)),
+              Expanded(child: Text(AppLocalizations.of(context).upcoming, style: context.text.titleSmall)),
               Icon(Icons.chevron_right_rounded, size: 20, color: context.palette.textPrimary),
             ],
           ),
@@ -719,7 +830,7 @@ class _UpcomingCard extends ConsumerWidget {
           if (items.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('Özel günlerinizi ekleyin; burada geri sayım başlasın.', style: context.text.bodySmall),
+              child: Text(AppLocalizations.of(context).addSpecialDays, style: context.text.bodySmall),
             ),
           for (final item in items) _UpcomingRow(item: item),
         ],
@@ -786,7 +897,9 @@ class _MoodCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  mine == null ? 'Bugün nasıl hissediyorsun?' : 'Bugünkü ruh halin: ${mine.emoji} ${mine.label}',
+                  mine == null
+                      ? AppLocalizations.of(context).howDoYouFeelToday
+                      : AppLocalizations.of(context).todayMood('${mine.emoji} ${mine.label}'),
                   style: context.text.titleSmall,
                 ),
               ),
@@ -898,7 +1011,7 @@ class _OnThisDay extends ConsumerWidget {
                       ),
                       if (list.length > 1)
                         Text(
-                          '+${list.length - 1} anı daha',
+                          AppLocalizations.of(context).moreMemories(list.length - 1),
                           style: context.text.bodySmall?.copyWith(color: Colors.white70),
                         ),
                     ],
@@ -931,9 +1044,9 @@ class _MoreCards extends StatelessWidget {
                 children: [
                   const Icon(Icons.hourglass_bottom_rounded, color: AppColors.rose),
                   const SizedBox(height: 18),
-                  Text('Anı Kapsülü', style: context.text.titleMedium?.copyWith(color: Colors.white)),
+                  Text(AppLocalizations.of(context).memoryCapsule, style: context.text.titleMedium?.copyWith(color: Colors.white)),
                   const SizedBox(height: 4),
-                  Text('Geleceğe bir not bırak.', style: context.text.bodySmall?.copyWith(color: Colors.white70)),
+                  Text(AppLocalizations.of(context).leaveNoteToFuture, style: context.text.bodySmall?.copyWith(color: Colors.white70)),
                 ],
               ),
             ),
@@ -948,10 +1061,10 @@ class _MoreCards extends StatelessWidget {
                 children: [
                   const Icon(Icons.auto_stories_outlined, color: Colors.white),
                   const SizedBox(height: 18),
-                  Text('Bizim Hikâyemiz', style: context.text.titleMedium?.copyWith(color: Colors.white)),
+                  Text(AppLocalizations.of(context).ourStory, style: context.text.titleMedium?.copyWith(color: Colors.white)),
                   const SizedBox(height: 4),
                   Text(
-                    'İlk mesajdan bugüne.',
+                    AppLocalizations.of(context).fromFirstMessage,
                     style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
                   ),
                 ],

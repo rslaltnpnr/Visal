@@ -6,6 +6,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../profile/data/profile_repository.dart';
 import '../domain/user_settings.dart';
 
@@ -56,7 +57,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
 
     final denied = _status != null && !_status!.isGranted && !_status!.isProvisional;
     return Scaffold(
-      appBar: AppBar(title: const Text('Bildirimler')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).notificationsLabel)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -65,10 +66,10 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Bildirimler kapalı', style: context.text.titleSmall),
+                  Text(AppLocalizations.of(context).notifOff, style: context.text.titleSmall),
                   const SizedBox(height: 4),
                   Text(
-                    'Partnerinden gelen mesajları kaçırmamak için bildirim iznini aç.',
+                    AppLocalizations.of(context).notifOffBody,
                     style: context.text.bodySmall,
                   ),
                   const SizedBox(height: 12),
@@ -78,7 +79,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                       if (!granted) await openAppSettings();
                       _check();
                     },
-                    child: const Text('İzin ver'),
+                    child: Text(AppLocalizations.of(context).allowButton),
                   ),
                 ],
               ),
@@ -92,32 +93,32 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 SwitchListTile(
                   value: n.messages,
                   onChanged: (v) => update(n.copyWith(messages: v)),
-                  title: const Text('Yeni mesaj'),
+                  title: Text(AppLocalizations.of(context).newMessage),
                 ),
                 SwitchListTile(
                   value: n.love,
                   onChanged: (v) => update(n.copyWith(love: v)),
-                  title: const Text('Partner seni düşünüyor'),
+                  title: Text(AppLocalizations.of(context).partnerThinking),
                 ),
                 SwitchListTile(
                   value: n.memories,
                   onChanged: (v) => update(n.copyWith(memories: v)),
-                  title: const Text('Yeni anı'),
+                  title: Text(AppLocalizations.of(context).newMemory),
                 ),
                 SwitchListTile(
                   value: n.capsules,
                   onChanged: (v) => update(n.copyWith(capsules: v)),
-                  title: const Text('Kapsül açıldı'),
+                  title: Text(AppLocalizations.of(context).capsuleOpened),
                 ),
                 SwitchListTile(
                   value: n.events,
                   onChanged: (v) => update(n.copyWith(events: v)),
-                  title: const Text('Yaklaşan özel gün ve hatırlatmalar'),
+                  title: Text(AppLocalizations.of(context).upcomingSpecial),
                 ),
                 SwitchListTile(
                   value: n.dailyQuestion,
                   onChanged: (v) => update(n.copyWith(dailyQuestion: v)),
-                  title: const Text('Günün sorusu'),
+                  title: Text(AppLocalizations.of(context).dailyQuestion),
                 ),
               ],
             ),

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/auth_repository.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -49,10 +50,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('E-postanı doğrula'),
+            title: Text(AppLocalizations.of(ctx).verifyEmailTitle),
             content: Text(
-              '${_email.text.trim()} adresine bir doğrulama bağlantısı gönderdik. '
-              'Bağlantıya dokunduktan sonra giriş yapabilirsin.',
+              AppLocalizations.of(ctx).verifyEmailBody(_email.text.trim()),
             ),
             actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
           ),
@@ -68,6 +68,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   /// Beta davet kodu hakkında kısa bilgi.
   void _betaBilgi(BuildContext context) {
+    final l = AppLocalizations.of(context);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -79,14 +80,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Beta davet kodu', style: Theme.of(ctx).textTheme.titleLarge),
+              Text(l.betaCodeLabel, style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 12),
               Text(
-                'Visal şu an kapalı beta aşamasında. Kodun olmadan hesap açılamaz.\n\n'
-                '· Her kod bir çift içindir: sen ve partnerin aynı kodu kullanıp iki hesap açabilirsiniz.\n'
-                '· Kod, uygulamayı geliştiren kişiden (admin@rslaltnpnr.com.tr) ya da seni davet eden çiftten gelir.\n'
-                '· Kurulum: APK dosyasını indirip kurun, ardından kodu ve e-postanla kayıt olun.\n'
-                '· Sorun ya da öneri için: Visal sayfasındaki beta formu veya admin@rslaltnpnr.com.tr.',
+                l.betaInfoBody,
                 style: Theme.of(ctx).textTheme.bodyMedium,
               ),
             ],
@@ -98,9 +95,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return AuthScaffold(
-      title: 'Hesap oluştur',
-      subtitle: 'Birkaç adımda ikinize ait alanı kurun.',
+      title: l.createAccount,
+      subtitle: l.registerSubtitle,
       showBack: context.canPop(),
       children: [
         AutofillGroup(
@@ -114,7 +112,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.givenName],
                   validator: Validators.name,
-                  decoration: const InputDecoration(labelText: 'Adın'),
+                  decoration: InputDecoration(labelText: l.nameLabel),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -123,20 +121,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
                   validator: Validators.email,
-                  decoration: const InputDecoration(labelText: 'E-posta'),
+                  decoration: InputDecoration(labelText: l.email),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _beta,
                   textCapitalization: TextCapitalization.characters,
                   textInputAction: TextInputAction.next,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Beta davet kodunu gir' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? l.betaCodeHint : null,
                   decoration: InputDecoration(
-                    labelText: 'Beta davet kodu',
+                    labelText: l.betaCodeLabel,
                     hintText: 'BETA-XXXX-XXXX',
                     suffixIcon: IconButton(
                       icon: const Icon(Icons.help_outline_rounded),
-                      tooltip: 'Beta davet kodu nedir?',
+                      tooltip: l.betaInfoWhat,
                       onPressed: () => _betaBilgi(context),
                     ),
                   ),
@@ -144,6 +142,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 14),
                 PasswordField(
                   controller: _password,
+                  label: l.password,
                   validator: Validators.password,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
@@ -151,9 +150,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 14),
                 PasswordField(
                   controller: _confirm,
-                  label: 'Şifre (tekrar)',
+                  label: l.passwordRepeat,
                   autofillHints: const [AutofillHints.newPassword],
-                  validator: (v) => v != _password.text ? 'Şifreler eşleşmiyor' : null,
+                  validator: (v) => v != _password.text ? l.passwordsDontMatch : null,
                   onSubmitted: (_) => _submit(),
                 ),
               ],
@@ -162,12 +161,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
         const SizedBox(height: 14),
         Text(
-          'Hesap oluşturarak Kullanım Koşulları ve Gizlilik Politikası\'nı kabul etmiş olursunuz. '
-          'Verileriniz yalnızca siz ve partneriniz tarafından görülebilir.',
+          l.registerTerms,
           style: context.text.bodySmall,
         ),
         const SizedBox(height: 24),
-        PrimaryButton(label: 'Hesap Oluştur', onPressed: _submit, loading: _loading),
+        PrimaryButton(label: l.createAccount, onPressed: _submit, loading: _loading),
         if (AuthRepository.anySocialSignIn) ...[
           const OrDivider(),
           const SocialAuthButtons(),
@@ -176,10 +174,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Zaten hesabın var mı?', style: context.text.bodyMedium),
+            Text(l.alreadyHaveAccount, style: context.text.bodyMedium),
             TextButton(
               onPressed: () => context.pushReplacement(Routes.login),
-              child: const Text('Giriş yap'),
+              child: Text(l.signIn),
             ),
           ],
         ),

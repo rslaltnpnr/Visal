@@ -10,14 +10,15 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../data/capsules_repository.dart';
 import '../domain/capsule.dart';
 
-String remainingLabel(Duration d) {
-  if (d.isNegative) return 'Açıldı';
-  if (d.inDays >= 1) return '${d.inDays} gün sonra açılacak';
-  if (d.inHours >= 1) return '${d.inHours} saat sonra açılacak';
-  return '${d.inMinutes + 1} dakika sonra açılacak';
+String remainingLabel(AppLocalizations l, Duration d) {
+  if (d.isNegative) return l.opened;
+  if (d.inDays >= 1) return l.opensInDays(d.inDays);
+  if (d.inHours >= 1) return l.opensInHours(d.inHours);
+  return l.opensInMinutes(d.inMinutes + 1);
 }
 
 class CapsulesScreen extends ConsumerStatefulWidget {
@@ -47,13 +48,13 @@ class _CapsulesScreenState extends ConsumerState<CapsulesScreen> {
     final uid = ref.watch(currentUidProvider) ?? '';
     final partner = ref.watch(partnerNameProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Anı Kapsülü')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).memoryCapsule)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(Routes.capsuleNew),
         backgroundColor: context.isDark ? AppColors.rose : AppColors.midnight,
         foregroundColor: context.isDark ? AppColors.midnight : AppColors.ivory,
         icon: const Icon(Icons.lock_clock_outlined),
-        label: const Text('Kapsül oluştur'),
+        label: Text(AppLocalizations.of(context).createCapsule),
       ),
       body: AsyncView(
         value: ref.watch(capsulesProvider),
@@ -62,8 +63,8 @@ class _CapsulesScreenState extends ConsumerState<CapsulesScreen> {
             return EmptyState(
               icon: Icons.hourglass_bottom_rounded,
               emoji: '⏳',
-              title: 'Geleceğe bir mektup bırak',
-              message: '$partner için bir mesaj, fotoğraf, video ya da ses kaydı kilitle. Seçtiğin gün gelene kadar açılamaz.',
+              title: AppLocalizations.of(context).capsuleEmptyTitle,
+              message: AppLocalizations.of(context).capsuleEmptyBody(partner),
             );
           }
           final forMe = capsules.where((c) => c.recipientId == uid).toList();
@@ -72,13 +73,14 @@ class _CapsulesScreenState extends ConsumerState<CapsulesScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
             children: [
               if (forMe.isNotEmpty) ...[
-                SectionHeader(title: 'Sana bırakılanlar'),
-                for (final c in forMe) _CapsuleTile(capsule: c, subtitle: '$partner bıraktı'),
+                SectionHeader(title: AppLocalizations.of(context).forYouHeader),
+                for (final c in forMe)
+                  _CapsuleTile(capsule: c, subtitle: AppLocalizations.of(context).fromPartner(partner)),
                 const SizedBox(height: 18),
               ],
               if (fromMe.isNotEmpty) ...[
-                SectionHeader(title: '$partner için bıraktıkların'),
-                for (final c in fromMe) _CapsuleTile(capsule: c, subtitle: 'Sen bıraktın'),
+                SectionHeader(title: AppLocalizations.of(context).forPartnerHeader(partner)),
+                for (final c in fromMe) _CapsuleTile(capsule: c, subtitle: AppLocalizations.of(context).youLeft),
               ],
             ],
           );
@@ -119,7 +121,7 @@ class _CapsuleTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    capsule.title.isEmpty ? 'Kapsül' : capsule.title,
+                    capsule.title.isEmpty ? AppLocalizations.of(context).memoryCapsule : capsule.title,
                     style: context.text.titleMedium?.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 2),
@@ -129,7 +131,7 @@ class _CapsuleTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    remainingLabel(capsule.remaining),
+                    remainingLabel(AppLocalizations.of(context), capsule.remaining),
                     style: context.text.labelMedium?.copyWith(color: open ? AppColors.midnight : AppColors.rose),
                   ),
                 ],

@@ -14,6 +14,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_x.dart';
 import '../../../../core/widgets/common.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/gif_repository.dart';
 import '../../domain/message.dart';
 import 'gif_picker_sheet.dart';
@@ -130,10 +131,10 @@ class _ComposerState extends ConsumerState<Composer> {
             alignment: WrapAlignment.spaceEvenly,
             runSpacing: 18,
             children: [
-              _AttachOption(icon: Icons.photo_library_outlined, label: 'Galeri', value: 'gallery', gradient: AppColors.roseTile),
-              _AttachOption(icon: Icons.photo_camera_outlined, label: 'Fotoğraf', value: 'camera', gradient: AppColors.mauveTile),
-              _AttachOption(icon: Icons.videocam_outlined, label: 'Video', value: 'video', gradient: AppColors.chatPlumTile),
-              _AttachOption(icon: Icons.insert_drive_file_outlined, label: 'Dosya', value: 'file', gradient: AppColors.ivoryTile, dark: true),
+              _AttachOption(icon: Icons.photo_library_outlined, label: AppLocalizations.of(context).gallery, value: 'gallery', gradient: AppColors.roseTile),
+              _AttachOption(icon: Icons.photo_camera_outlined, label: AppLocalizations.of(context).photo, value: 'camera', gradient: AppColors.mauveTile),
+              _AttachOption(icon: Icons.videocam_outlined, label: AppLocalizations.of(context).video, value: 'video', gradient: AppColors.chatPlumTile),
+              _AttachOption(icon: Icons.insert_drive_file_outlined, label: AppLocalizations.of(context).file, value: 'file', gradient: AppColors.ivoryTile, dark: true),
               if (gifAvailable)
                 _AttachOption(icon: Icons.gif_box_outlined, label: 'GIF', value: 'gif', gradient: AppColors.roseTile),
             ],
@@ -173,7 +174,7 @@ class _ComposerState extends ConsumerState<Composer> {
 
   Future<void> _startRecording() async {
     if (!await _recorder.hasPermission()) {
-      if (mounted) context.showSnack('Sesli mesaj için mikrofon izni gerekli.');
+      if (mounted) context.showSnack(AppLocalizations.of(context).micPermission);
       return;
     }
     final path = await MediaService.tempAudioPath();
@@ -201,7 +202,7 @@ class _ComposerState extends ConsumerState<Composer> {
     setState(() => _recording = false);
     if (!send || path == null) return;
     if (duration < const Duration(seconds: 1)) {
-      if (mounted) context.showSnack('Kayıt çok kısa');
+      if (mounted) context.showSnack(AppLocalizations.of(context).recordingTooShort);
       return;
     }
     widget.callbacks.onSendMedia(
@@ -228,7 +229,9 @@ class _ComposerState extends ConsumerState<Composer> {
             if (widget.replyTo != null || widget.editing != null)
               _ContextPreview(
                 icon: widget.editing != null ? Icons.edit_outlined : Icons.reply_rounded,
-                title: widget.editing != null ? 'Mesajı düzenle' : '${widget.replyAuthor} kişisine yanıt',
+                title: widget.editing != null
+                    ? AppLocalizations.of(context).editMessage
+                    : AppLocalizations.of(context).replyToPerson(widget.replyAuthor),
                 text: (widget.editing ?? widget.replyTo)!.preview,
                 onClose: () {
                   if (widget.editing != null) {
@@ -285,8 +288,8 @@ class _ComposerState extends ConsumerState<Composer> {
                               maxLength: 4000,
                               textCapitalization: TextCapitalization.sentences,
                               style: context.text.bodyLarge,
-                              decoration: const InputDecoration(
-                                hintText: 'Mesaj yaz…',
+                              decoration: InputDecoration(
+                                hintText: AppLocalizations.of(context).messageHint,
                                 counterText: '',
                                 filled: false,
                                 border: InputBorder.none,
@@ -346,7 +349,7 @@ class _ComposerState extends ConsumerState<Composer> {
                 bottomActionBarConfig: const BottomActionBarConfig(enabled: false),
                 searchViewConfig: SearchViewConfig(
                   backgroundColor: context.isDark ? AppColors.darkCard : AppColors.lightSurface,
-                  hintText: 'Ara',
+                  hintText: AppLocalizations.of(context).search,
                 ),
               ),
             ),
@@ -469,7 +472,7 @@ class _RecordingBarState extends State<_RecordingBar> with SingleTickerProviderS
           Text(formatDuration(widget.elapsed), style: context.text.titleMedium),
           const SizedBox(width: 10),
           Expanded(
-            child: Text('Kaydediliyor…', style: context.text.bodySmall),
+            child: Text(AppLocalizations.of(context).recording, style: context.text.bodySmall),
           ),
           _SendButton(icon: Icons.arrow_upward_rounded, onTap: widget.onSend),
         ],

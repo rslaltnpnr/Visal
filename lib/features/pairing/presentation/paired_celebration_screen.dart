@@ -13,6 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/visal_logo.dart';
+import '../../../l10n/gen/app_localizations.dart';
 
 /// Eşleşme tamamlandı animasyonu: "Artık burası ikinize ait."
 class PairedCelebrationScreen extends ConsumerStatefulWidget {
@@ -133,7 +134,7 @@ class _PairedCelebrationScreenState extends ConsumerState<PairedCelebrationScree
                         const VisalMark(size: 44),
                         const SizedBox(height: 18),
                         Text(
-                          'Artık burası ikinize ait.',
+                          AppLocalizations.of(context).pairedTitle,
                           textAlign: TextAlign.center,
                           style: context.text.displaySmall?.copyWith(color: AppColors.ivory),
                         ),
@@ -153,7 +154,7 @@ class _PairedCelebrationScreenState extends ConsumerState<PairedCelebrationScree
                 const Spacer(),
                 FadeTransition(
                   opacity: _i(0.8, 1),
-                  child: GradientButton(label: 'Keşfetmeye başla', onPressed: _continue),
+                  child: GradientButton(label: AppLocalizations.of(context).startExploring, onPressed: _continue),
                 ),
               ],
             ),

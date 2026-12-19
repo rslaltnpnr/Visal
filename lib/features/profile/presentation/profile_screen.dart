@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../settings/presentation/settings_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -27,7 +28,7 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Profil', style: context.text.headlineMedium)),
+              Expanded(child: Text(AppLocalizations.of(context).profileTitle, style: context.text.headlineMedium)),
               IconButton(
                 onPressed: () => context.push(Routes.profileEdit),
                 icon: const Icon(Icons.edit_outlined),
@@ -68,7 +69,7 @@ class ProfileScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Partnerin', style: context.text.labelSmall?.copyWith(color: AppColors.rose)),
+                      Text(AppLocalizations.of(context).yourPartner, style: context.text.labelSmall?.copyWith(color: AppColors.rose)),
                       Text(
                         partner?.name ?? partnerName,
                         style: context.text.titleMedium?.copyWith(color: Colors.white),
@@ -87,26 +88,26 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 _InfoRow(
                   icon: Icons.favorite_border_rounded,
-                  label: 'İlişki başlangıcı',
+                  label: AppLocalizations.of(context).relationshipStartLabel,
                   value: couple?.relationshipStartDate?.dMMMMy,
                   onTap: () => context.push(Routes.relationship),
                 ),
                 _InfoRow(
                   icon: Icons.celebration_outlined,
-                  label: 'Yıldönümü',
+                  label: AppLocalizations.of(context).anniversaryLabel,
                   value: couple?.effectiveAnniversary?.dMMMM,
                   onTap: () => context.push(Routes.relationship),
                 ),
                 _InfoRow(
                   icon: Icons.cake_outlined,
-                  label: 'Doğum günün',
+                  label: AppLocalizations.of(context).yourBirthday,
                   value: me?.birthday?.dMMMMy,
                   onTap: () => context.push(Routes.profileEdit),
                 ),
                 if (partner?.birthday != null)
                   _InfoRow(
                     icon: Icons.cake_outlined,
-                    label: '${partner!.firstName} doğum günü',
+                    label: AppLocalizations.of(context).partnerBirthday(partner!.firstName),
                     value: partner.birthday!.dMMMM,
                   ),
               ],
@@ -137,7 +138,7 @@ class _InfoRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              value ?? 'Ekle',
+              value ?? AppLocalizations.of(context).addLabel,
               style: context.text.labelMedium?.copyWith(color: value == null ? AppColors.mauve : null),
             ),
             if (onTap != null) const Icon(Icons.chevron_right_rounded, size: 20),
