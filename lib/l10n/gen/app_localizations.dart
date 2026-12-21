@@ -539,12 +539,6 @@ abstract class AppLocalizations {
   /// **'VISAL-XXXXX kodunu yaz ya da QR\'ı tara.'**
   String get enterCodeSubtitle;
 
-  /// No description provided for @shareCode.
-  ///
-  /// In tr, this message translates to:
-  /// **'Kodu paylaş'**
-  String get shareCode;
-
   /// No description provided for @thisWeek.
   ///
   /// In tr, this message translates to:

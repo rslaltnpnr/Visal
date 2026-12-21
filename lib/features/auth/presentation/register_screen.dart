@@ -50,9 +50,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text(AppLocalizations.of(ctx).verifyEmailTitle),
+            title: const Text('E-postanı doğrula'),
             content: Text(
-              AppLocalizations.of(ctx).verifyEmailBody(_email.text.trim()),
+              '${_email.text.trim()} adresine bir doğrulama bağlantısı gönderdik. '
+              'Bağlantıya dokunduktan sonra giriş yapabilirsin.',
             ),
             actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
           ),

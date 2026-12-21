@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -140,7 +141,14 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
     final coupleId = await HomeWidget.getWidgetData<String>(WidgetKeys.coupleId);
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
-    final raw = prefs.getString(supabaseSessionKey);
+    // Oturum artık şifreli depoda; eski sürümden kalan düz kopya varsa yedek olarak kullanılır.
+    String? raw;
+    try {
+      raw = await const FlutterSecureStorage().read(key: supabaseSessionKey);
+    } catch (e) {
+      debugPrint('Widget: şifreli depo açılamadı ($e)');
+    }
+    raw ??= prefs.getString(supabaseSessionKey);
     if (raw == null || coupleId == null || coupleId.isEmpty || !Env.supabaseConfigured) {
       await status('Önce VISAL\'e giriş yap');
       return;
@@ -153,6 +161,9 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
     final session = (await client.auth.recoverSession(raw)).session;
     if (session == null) throw const AuthException('Oturum bulunamadı');
     if (session.refreshToken != (jsonDecode(raw) as Map)['refresh_token']) {
+      try {
+        await const FlutterSecureStorage().write(key: supabaseSessionKey, value: jsonEncode(session.toJson()));
+      } catch (_) {}
       await prefs.setString(supabaseSessionKey, jsonEncode(session.toJson()));
     }
     final uid = session.user.id;
@@ -181,7 +192,12 @@ Future<void> resyncSessionFromStorage(SharedPreferences prefs, GoTrueClient auth
   if (!_widgetsSupported) return;
   try {
     await prefs.reload();
-    final raw = prefs.getString(supabaseSessionKey);
+    // Şifreli depo esas kaynaktır; düz kopya yalnızca eski sürümlerden kalmışsa okunur.
+    String? raw;
+    try {
+      raw = await const FlutterSecureStorage().read(key: supabaseSessionKey);
+    } catch (_) {}
+    raw ??= prefs.getString(supabaseSessionKey);
     final current = auth.currentSession;
     if (raw == null || current == null) return;
     final stored = (jsonDecode(raw) as Map)['refresh_token'];

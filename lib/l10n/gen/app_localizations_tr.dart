@@ -253,9 +253,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get enterCodeSubtitle => 'VISAL-XXXXX kodunu yaz ya da QR\'ı tara.';
 
   @override
-  String get shareCode => 'Kodu paylaş';
-
-  @override
   String get thisWeek => 'Bu hafta';
 
   @override
