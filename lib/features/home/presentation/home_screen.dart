@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/security/e2ee_keys.dart';
+import '../../../core/security/eski_kayit_gocu.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/widgets/guncelleme_diyalogu.dart';
@@ -34,6 +35,8 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Eşleşince açık anahtarlar otomatik paylaşılır (uçtan uca şifreleme).
     ref.watch(e2eeSenkronProvider);
+    // Eski düz metin kayıtlar cihazda şifrelenir (tek seferlik göç).
+    ref.watch(eskiKayitGocuCalistirProvider);
     // Yeni sürüm varsa uygulama açılınca bir kez pop-up göster.
     ref.listen(guncellemeProvider, (onceki, sonraki) {
       final bilgi = sonraki.value;

@@ -254,6 +254,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterCodeSubtitle => 'Type the VISAL-XXXXX code or scan the QR.';
 
   @override
+  String get shareCode => 'Share code';
+
+  @override
   String get thisWeek => 'This week';
 
   @override

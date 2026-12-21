@@ -19,6 +19,7 @@ import 'package:visal/features/profile/data/profile_repository.dart';
 import 'package:visal/features/questions/data/questions_repository.dart';
 import 'package:visal/features/questions/domain/question.dart';
 import 'package:visal/features/questions/domain/question_bank.dart';
+import 'package:visal/l10n/gen/app_localizations.dart';
 
 Future<void> loadAppFonts() async {
   final loader = FontLoader('PlusJakartaSans');
@@ -78,6 +79,9 @@ Widget _app(Widget child, {bool dark = false}) => ProviderScope(
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+        locale: const Locale('tr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: child,
       ),
     );

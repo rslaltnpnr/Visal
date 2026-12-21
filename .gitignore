@@ -68,3 +68,5 @@ tool/ad-frames-en/
 # Firebase yapılandırma dosyaları (flutterfire configure üretir; gizli değildir ama projeye özeldir)
 # android/app/google-services.json
 # ios/Runner/GoogleService-Info.plist
+tool/hareketli/
+tool/gorseller/
